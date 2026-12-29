@@ -1,7 +1,7 @@
 package com.hasantuncay.mobsec.maswe0007.vulnerable
 
 import android.content.Context
-import android.util.Base64
+import java.util.Base64
 import android.util.Log
 import com.hasantuncay.mobsec.common.models.data.MasterclassData
 import com.hasantuncay.mobsec.maswe0007.common.Maswe0007Vector
@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import java.security.KeyPairGenerator
 import java.security.Signature
 import javax.crypto.Cipher
+import javax.crypto.BadPaddingException
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.DESKeySpec
 import javax.crypto.spec.IvParameterSpec
@@ -53,9 +54,9 @@ class Maswe0007VulnerableRepository @Inject constructor(
                 val cipher = Cipher.getInstance("DES/ECB/PKCS5Padding")
                 cipher.init(Cipher.ENCRYPT_MODE, desKey)
                 val cipherBytes = cipher.doFinal(appData.userContext.plainTextPasswordInHeap.toByteArray(Charsets.UTF_8))
-                val base64Output = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
+                val base64Output = Base64.getEncoder().withoutPadding().encodeToString(cipherBytes)
                 Log.e("MASWE_0007", "Vector 1: Encrypted with obsolete DES: $base64Output")
-                "EXPOSED (DES 56-bit): $base64Output (Brute-forceable in < 24h via modern cloud FPGA)"
+                "EXPOSED (DES 56-bit): $base64Output (DES, RC4, and 3DES are legacy choices. This executable sample uses DES.)"
             }
 
             Maswe0007Vector.REUSED_IV -> {
@@ -64,10 +65,14 @@ class Maswe0007VulnerableRepository @Inject constructor(
                 val staticZeroIv = IvParameterSpec(ByteArray(16)) // 0x00 * 16
                 val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
                 cipher.init(Cipher.ENCRYPT_MODE, key, staticZeroIv)
-                val cipherBytes = cipher.doFinal("CONFIDENTIAL_RECORD_1".toByteArray(Charsets.UTF_8))
+                val first = cipher.doFinal("CONFIDENTIAL_RECORD_1".toByteArray(Charsets.UTF_8))
+                cipher.init(Cipher.ENCRYPT_MODE, key, staticZeroIv)
+                val repeated = cipher.doFinal("CONFIDENTIAL_RECORD_1".toByteArray(Charsets.UTF_8))
+                check(first.contentEquals(repeated))
+                val cipherBytes = first
                 val hexCipher = cipherBytes.joinToString("") { "%02x".format(it) }
                 Log.e("MASWE_0007", "Vector 2: AES-CBC encrypted with hardcoded zero IV: $hexCipher")
-                "EXPOSED (STATIC ZERO IV): $hexCipher (Repeating IV leaks XOR of plaintexts across sessions)"
+                "EXPOSED (STATIC ZERO IV): $hexCipher (Same key, IV, and first plaintext block produce the same first ciphertext block.)"
             }
 
             Maswe0007Vector.RISKY_PADDING -> {
@@ -76,10 +81,18 @@ class Maswe0007VulnerableRepository @Inject constructor(
                 val iv = IvParameterSpec(ByteArray(16) { 0x01 })
                 val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
                 cipher.init(Cipher.ENCRYPT_MODE, key, iv)
-                val cipherBytes = cipher.doFinal(appData.networkSession.oAuth2BearerToken.take(32).toByteArray(Charsets.UTF_8))
-                val b64 = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
-                Log.e("MASWE_0007", "Vector 3: AES-CBC PKCS5 without MAC: $b64")
-                "VULNERABLE (CBC PADDING ORACLE): $b64 (Observable padding errors allow bit-by-bit recovery)"
+                val cipherBytes = cipher.doFinal("MASWE-0007 fixed educational sample".toByteArray(Charsets.UTF_8))
+                val tampered = cipherBytes.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
+                val errorSignal = try {
+                    cipher.init(Cipher.DECRYPT_MODE, key, iv)
+                    cipher.doFinal(tampered)
+                    "no padding error"
+                } catch (_: BadPaddingException) {
+                    "BadPaddingException"
+                }
+                val b64 = Base64.getEncoder().withoutPadding().encodeToString(cipherBytes)
+                Log.e("MASWE_0007", "Vector 3 educational local demo: tampered ciphertext returned $errorSignal")
+                "VULNERABLE DEMO (LOCAL ONLY): tampered CBC sample produced $errorSignal. Distinguishable decryption errors can create an oracle when exposed to an attacker."
             }
 
             Maswe0007Vector.ECB_MODE -> {
@@ -92,8 +105,10 @@ class Maswe0007VulnerableRepository @Inject constructor(
                 val cipherBytes = cipher.doFinal(repeatingPlaintext.toByteArray(Charsets.UTF_8))
                 val block1Hex = cipherBytes.sliceArray(0 until 16).joinToString("") { "%02x".format(it) }
                 val block2Hex = cipherBytes.sliceArray(16 until 32).joinToString("") { "%02x".format(it) }
+                val blocksMatch = block1Hex == block2Hex
+                check(blocksMatch)
                 Log.e("MASWE_0007", "Vector 4: ECB Pattern Leak -> B1: $block1Hex == B2: $block2Hex")
-                "EXPOSED (ECB PENGUIN ATTACK): Block1 ($block1Hex) == Block2 ($block2Hex). Data patterns visible!"
+                "EXPOSED (ECB PATTERN LEAK): identical plaintext blocks produced matching ciphertext blocks: $blocksMatch"
             }
 
             Maswe0007Vector.INSUFFICIENT_KEY_LENGTH -> {
@@ -104,7 +119,7 @@ class Maswe0007VulnerableRepository @Inject constructor(
                 val cipherBytes = cipher.doFinal("WeakKeyPayload".toByteArray(Charsets.UTF_8))
                 val hex = cipherBytes.joinToString("") { "%02x".format(it) }
                 Log.e("MASWE_0007", "Vector 5: Key length 56/64 bits: $hex")
-                "EXPOSED (56-BIT KEY): $hex (NIST requires minimum 128-bit symmetric key length)"
+                "EXPOSED (DES 56-BIT EFFECTIVE KEY): $hex (DES has a 56-bit effective key. AES recommendations depend on the use and threat model.)"
             }
 
             Maswe0007Vector.KEY_REUSE -> {
@@ -133,7 +148,7 @@ class Maswe0007VulnerableRepository @Inject constructor(
                 val plainBytes = appData.userContext.plainTextPasswordInHeap.toByteArray(Charsets.UTF_8)
                 val xorKey: Byte = 0x5A
                 val xored = ByteArray(plainBytes.size) { i -> plainBytes[i] xor xorKey }
-                val encoded = Base64.encodeToString(xored, Base64.NO_WRAP)
+                val encoded = Base64.getEncoder().withoutPadding().encodeToString(xored)
                 Log.e("MASWE_0007", "Vector 7: XOR 'encrypted' Base64 string: $encoded")
                 "EXPOSED (NON-CRYPTO): XOR mask 0x5A + Base64 -> $encoded (Trivially reversible in 1 CPU cycle)"
             }

@@ -1,7 +1,7 @@
 package com.hasantuncay.mobsec.maswe0007.secure
 
 import android.content.Context
-import android.util.Base64
+import java.util.Base64
 import android.util.Log
 import com.hasantuncay.mobsec.common.models.data.MasterclassData
 import com.hasantuncay.mobsec.maswe0007.common.Maswe0007Mitigation
@@ -12,6 +12,7 @@ import java.security.KeyPairGenerator
 import java.security.SecureRandom
 import java.security.Signature
 import javax.crypto.Cipher
+import java.security.GeneralSecurityException
 import javax.crypto.KeyGenerator
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.OAEPParameterSpec
@@ -53,7 +54,7 @@ class Maswe0007SecureRepository @Inject constructor(
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE, aesKey, GCMParameterSpec(128, iv))
                 val cipherBytes = cipher.doFinal(appData.userContext.plainTextPasswordInHeap.toByteArray(Charsets.UTF_8))
-                val base64Output = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
+                val base64Output = Base64.getEncoder().withoutPadding().encodeToString(cipherBytes)
                 Log.d("MASWE_0007", "Mitigation 1: Encrypted with NIST-approved AES-256-GCM: $base64Output")
                 "SECURE (AES-256-GCM): $base64Output (NIST-approved AEAD authenticated cipher)"
             }
@@ -66,9 +67,13 @@ class Maswe0007SecureRepository @Inject constructor(
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, randomIv))
                 val cipherBytes = cipher.doFinal("CONFIDENTIAL_RECORD_1".toByteArray(Charsets.UTF_8))
+                val firstIv = randomIv.copyOf()
+                cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, ByteArray(12).also { SecureRandom().nextBytes(it) }))
+                val secondIv = cipher.iv
+                check(!firstIv.contentEquals(secondIv)) { "Fresh GCM nonce generation failed" }
                 val hexIv = randomIv.joinToString("") { "%02x".format(it) }
                 Log.d("MASWE_0007", "Mitigation 2: Random IV generated: $hexIv")
-                "SECURE (RANDOM 12-BYTE IV): IV=$hexIv (Every operation generates unique IV from /dev/urandom)"
+                "SECURE (RANDOM 12-BYTE NONCE): IV=$hexIv (fresh 96-bit nonce generated for each encryption; uniqueness is probabilistic)"
             }
 
             Maswe0007Mitigation.RISKY_PADDING -> {
@@ -79,9 +84,25 @@ class Maswe0007SecureRepository @Inject constructor(
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
                 val cipherBytes = cipher.doFinal(appData.networkSession.oAuth2BearerToken.take(32).toByteArray(Charsets.UTF_8))
-                val b64 = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
+                val plaintext = cipherBytes.let { encrypted ->
+                    val decryptor = Cipher.getInstance("AES/GCM/NoPadding")
+                    decryptor.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+                    decryptor.doFinal(encrypted)
+                }
+                check(plaintext.isNotEmpty())
+                val tampered = cipherBytes.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
+                val tamperRejected = try {
+                    val decryptor = Cipher.getInstance("AES/GCM/NoPadding")
+                    decryptor.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+                    decryptor.doFinal(tampered)
+                    false
+                } catch (_: GeneralSecurityException) {
+                    true
+                }
+                check(tamperRejected)
+                val b64 = Base64.getEncoder().withoutPadding().encodeToString(cipherBytes)
                 Log.d("MASWE_0007", "Mitigation 3: AES-GCM AEAD: $b64")
-                "SECURE (AEAD AUTHENTICATED): $b64 (Tag verified first; Padding Oracle mathematically impossible)"
+                "SECURE (AES-GCM): $b64 (128-bit authentication tag; valid ciphertext authenticated and decrypted; tampered ciphertext rejected before plaintext is returned)"
             }
 
             Maswe0007Mitigation.ECB_MODE -> {
@@ -95,8 +116,9 @@ class Maswe0007SecureRepository @Inject constructor(
                 val cipherBytes = cipher.doFinal(repeatingPlaintext.toByteArray(Charsets.UTF_8))
                 val block1Hex = cipherBytes.sliceArray(0 until 16).joinToString("") { "%02x".format(it) }
                 val block2Hex = cipherBytes.sliceArray(16 until 32).joinToString("") { "%02x".format(it) }
+                check(block1Hex != block2Hex)
                 Log.d("MASWE_0007", "Mitigation 4: GCM output: B1: $block1Hex != B2: $block2Hex")
-                "SECURE (NO REPEATING PATTERNS): Block1 ($block1Hex) != Block2 ($block2Hex). Zero structure leakage."
+                "SECURE (GCM): calculated ciphertext blocks differ: ${block1Hex != block2Hex}"
             }
 
             Maswe0007Mitigation.INSUFFICIENT_KEY_LENGTH -> {
@@ -139,7 +161,7 @@ class Maswe0007SecureRepository @Inject constructor(
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
                 val cipherBytes = cipher.doFinal(appData.userContext.plainTextPasswordInHeap.toByteArray(Charsets.UTF_8))
-                val base64 = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
+                val base64 = Base64.getEncoder().withoutPadding().encodeToString(cipherBytes)
                 Log.d("MASWE_0007", "Mitigation 7: Authentic AES-GCM encryption applied: $base64")
                 "SECURE (REAL CRYPTO): AES-256-GCM with 128-bit MAC -> $base64 (Irreversible without secret key)"
             }

@@ -1,7 +1,7 @@
 # MASWE-0007: Improper Encryption (CWE-327 / CWE-326)
 
 > **Standard:** OWASP MASVS v2.0 `MASVS-CRYPTO-1`, `MASVS-CRYPTO-2`  
-> **Test Standard:** OWASP MASTG `MASTG-TEST-0019`  
+> **OWASP MASTG checks:** `MASTG-TEST-0210`, `0221`, `0232`, `0307`, `0308`, `0309`, `0310`, `0312`, `0317`, `0350`
 > **CVSS v4.0 Score:** 7.5 HIGH  
 > **Modules:** `:features:maswe0007`, `:app-vulnerable`, `:app-secure`
 
@@ -10,6 +10,10 @@
 ## 📌 Overview
 
 This document provides developer guidelines, security audit specifications, and cryptographic blueprints for **MASWE-0007: Improper Encryption**.
+
+The feature module's demonstrations cover DES as an obsolete algorithm, fixed-IV AES-CBC, a local tampered-ciphertext padding-error signal, AES-ECB repeated-block leakage, a 56-bit effective DES key, RSA key reuse across encryption and signing, and XOR/Base64 obfuscation. Secure examples use AES-GCM with a 128-bit tag, fresh 96-bit nonces, authenticated decryption and tamper rejection, or distinct RSA key pairs. RC4 and 3DES are identified as obsolete algorithms but are not executed by the app.
+
+The CBC padding case is an offline educational demonstration. It tampers with a fixed local sample and displays the resulting exception class. It does not expose a network endpoint or implement an attacker oracle.
 
 Encryption is only as robust as its weakest link: algorithm selection, operational mode, initialization vector uniqueness, padding strategy, and key separation all govern whether encrypted data remains secure against cryptanalysis and modern attacks.
 

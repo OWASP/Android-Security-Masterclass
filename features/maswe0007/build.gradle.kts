@@ -2,10 +2,6 @@ plugins {
     id("mobsec.android.feature")
 }
 
-android {
-    namespace = "com.hasantuncay.mobsec.maswe0007"
-}
-
 dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.tink.android)
@@ -17,4 +13,5 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.sqlcipher)
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

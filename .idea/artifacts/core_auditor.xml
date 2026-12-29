@@ -1,0 +1,6 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="core-auditor">
+    <output-path>$PROJECT_DIR$/core-auditor/build/libs</output-path>
+    <root id="archive" name="core-auditor.jar" />
+  </artifact>
+</component>

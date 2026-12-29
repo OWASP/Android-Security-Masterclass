@@ -45,7 +45,7 @@
 
     <string name="maswe_0007_vector_key_length_secure">5. Secure: AES-256</string>
 
-    <string name="maswe_0007_vector_key_length_vuln">5. Insufficient Key Length (AES-64)</string>
+    <string name="maswe_0007_vector_key_length_vuln">5. Insufficient Key Length (DES 56-bit effective key)</string>
 
     <string name="maswe_0007_vector_key_reuse_secure">6. Secure: Separate Keys per Purpose</string>
 

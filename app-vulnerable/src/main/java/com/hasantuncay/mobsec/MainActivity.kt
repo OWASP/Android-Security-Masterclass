@@ -68,7 +68,6 @@ fun SecurityApp() {
 
             // ── Category Routes (auto-registered) ──
             registerStorageRoutes(onBack)
-            registerLogRoutes(onBack)
             registerCryptoRoutes(onBack)
             registerAuthRoutes(onBack)
             registerNetworkRoutes(onBack)

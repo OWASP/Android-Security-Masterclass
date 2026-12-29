@@ -76,7 +76,7 @@ class Maswe0007SecureViewModelTest {
     @Test
     fun `execute vector failure updates state to Error and emits effect`() = runTest {
         val vector = Maswe0007Mitigation.REUSED_IV
-        val errorMessage = "Failed to generate cryptographically random IV"
+        val errorMessage = "Cryptographic operation failed. No provider or padding details are exposed."
 
         coEvery { repository.executeMitigation(vector, any()) } throws RuntimeException(errorMessage)
 
@@ -91,6 +91,18 @@ class Maswe0007SecureViewModelTest {
 
         assertTrue(viewModel.uiState.value.executionState is UiState.Error)
         assertEquals(errorMessage, (viewModel.uiState.value.executionState as UiState.Error).message)
+    }
+
+    @Test
+    fun `execution failure hides provider and padding details`() = runTest {
+        val vector = Maswe0007Mitigation.RISKY_PADDING
+        coEvery { repository.executeMitigation(vector, any()) } throws RuntimeException("BadPaddingException: provider detail")
+
+        viewModel.processIntent(Maswe0007SecureIntent.ExecuteMitigation(vector))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value.executionState as UiState.Error
+        assertEquals("Cryptographic operation failed. No provider or padding details are exposed.", state.message)
     }
 
     @Test

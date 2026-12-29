@@ -47,7 +47,7 @@ class Maswe0007SecureViewModel @Inject constructor(
                     updateState { it.copy(executionState = UiState.Success(resultMessage)) }
                 },
                 onFailure = { throwable ->
-                    val appError = AppError.ExecutionError(throwable.message ?: "Mitigation execution failed")
+                    val appError = AppError.ExecutionError("Cryptographic operation failed. No provider or padding details are exposed.")
                     updateState { it.copy(executionState = UiState.Error(appError.message)) }
                     sendEffect { Maswe0007SecureEffect.ExecutionFailed(appError) }
                 }
