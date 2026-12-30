@@ -1,5 +1,6 @@
 package com.hasantuncay.mobsec.core.auditor.data
 
+import com.hasantuncay.mobsec.core.auditor.models.AuditorNode
 import com.hasantuncay.mobsec.core.auditor.models.AuditorTree
 import com.hasantuncay.mobsec.core.auditor.models.Option
 import com.hasantuncay.mobsec.core.auditor.models.QuestionNode
@@ -7,199 +8,58 @@ import com.hasantuncay.mobsec.core.auditor.models.ResultNode
 
 object StorageAuditorTrees {
 
-    val maswe0001 = AuditorTree(
-        id = "maswe-0001",
-        title = "MASWE-0001: Unencrypted Sensitive Data in Private Storage",
-        startNode = "q1",
-        nodes = mapOf(
-            "q1" to QuestionNode(
-                text = "Dahili depolamada (/data/data/) veri tutuluyor mu?",
-                options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q2")
-                )
-            ),
-            "q2" to QuestionNode(
-                text = "Tutulan veriler hassas nitelikte mi (PII, Token, Parola)?",
-                options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q3")
-                )
-            ),
-            "q3" to QuestionNode(
-                text = "Veriler EncryptedSharedPreferences, Encrypted DataStore, Room/SQLCipher veya Android Keystore destekli şifreleme ile korunuyor mu?",
-                options = listOf(
-                    Option("Hayır", "res_fail"),
-                    Option("Evet", "q4")
-                )
-            ),
-            "q4" to QuestionNode(
-                text = "Şifreleme anahtarı Android Keystore donanımında mı korunuyor?",
-                options = listOf(
-                    Option("Hayır", "res_fail"),
-                    Option("Evet", "res_pass")
-                )
-            ),
-            "res_pass" to ResultNode(status = "pass"),
-            "res_fail" to ResultNode(status = "fail")
-        )
-    )
+    // Resource keys and stable node IDs keep saved decisions independent of the display locale.
+    private enum class Outcome { PASS, WARNING, FAIL }
 
-    val maswe0002 = AuditorTree(
-        id = "maswe-0002",
-        title = "MASWE-0002: Unencrypted Sensitive Data Outside Private Storage",
-        startNode = "q1",
-        nodes = mapOf(
-            "q1" to QuestionNode(
-                text = "Harici depolama veya paylaşımlı alana (MediaStore, SD kart) dosya yazılıyor mu?",
+    private fun checklist(number: Int, count: Int): AuditorTree {
+        val id = "maswe-000$number"
+        val prefix = "m$number"
+        val inventory = "${prefix}_inventory"
+        val nodes = buildMap<String, AuditorNode> {
+            put("q1", QuestionNode(
+                text = "${prefix}_scope",
+                evidence = inventory,
                 options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q2")
+                    Option("scope_yes", "q2"),
+                    Option("scope_no", "na"),
+                    Option("scope_unknown", "unknown")
                 )
-            ),
-            "q2" to QuestionNode(
-                text = "Yazılan dosyalar kullanıcıya ait hassas veri içeriyor mu?",
-                options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q3")
-                )
-            ),
-            "q3" to QuestionNode(
-                text = "Harici alandaki dosyalar EncryptedFile (AES-256 GCM) veya güçlü şifrelemeyle korunuyor mu?",
-                options = listOf(
-                    Option("Evet", "res_pass"),
-                    Option("Hayır", "res_fail")
-                )
-            ),
-            "res_pass" to ResultNode(status = "pass"),
-            "res_fail" to ResultNode(status = "fail")
-        )
-    )
+            ))
+            put("na", ResultNode(status = "info", detail = "info_detail"))
+            put("unknown", ResultNode(status = "warning", detail = inventory))
+            // Aynı adım ve sonuç için alt ağacı paylaş. Yanıt ayrıntıları seçilen geçişte kalır.
+            fun addStep(index: Int, worst: Outcome, previous: Outcome): String {
+                val step = index + 2
+                val key = if (worst == Outcome.PASS) "q$step" else "q${step}_${worst}_$previous"
+                if (containsKey(key)) return key
+                if (index == count) {
+                    put(key, ResultNode(status = worst.name.lowercase(), detail = "${worst.name.lowercase()}_detail"))
+                    return key
+                }
+                val control = "${prefix}_c${index + 1}"
+                fun next(answer: Outcome) = addStep(index + 1, maxOf(worst, answer), answer)
+                put(key, QuestionNode(
+                    text = "${control}_question",
+                    evidence = "${control}_evidence",
+                    options = listOf(
+                        Option("yes", next(Outcome.PASS)),
+                        Option("no", next(Outcome.FAIL), "${control}_action"),
+                        Option("unsure", next(Outcome.WARNING))
+                    )
+                ))
+                return key
+            }
+            addStep(0, Outcome.PASS, Outcome.PASS)
+        }
+        return AuditorTree(id, "${prefix}_title", "q1", nodes)
+    }
 
-    val maswe0003 = AuditorTree(
-        id = "maswe-0003",
-        title = "MASWE-0003: Cryptographic Keys Stored Outside Keystore",
-        startNode = "q1",
-        nodes = mapOf(
-            "q1" to QuestionNode(
-                text = "Uygulama kriptografik anahtar kullanıyor mu?",
-                options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q2")
-                )
-            ),
-            "q2" to QuestionNode(
-                text = "Kriptografik anahtarlar nerede saklanıyor?",
-                options = listOf(
-                    Option("Kaynak kod, SharedPreferences veya DB", "res_fail"),
-                    Option("Android Keystore Provider", "q3")
-                )
-            ),
-            "q3" to QuestionNode(
-                text = "Anahtar üretilirken StrongBox veya TEE donanım koruması zorunlu kılınmış mı?",
-                options = listOf(
-                    Option("Evet", "res_pass"),
-                    Option("Hayır (Yazılımsal Keystore)", "res_warning")
-                )
-            ),
-            "res_pass" to ResultNode(status = "pass"),
-            "res_warning" to ResultNode(status = "warning"),
-            "res_fail" to ResultNode(status = "fail")
-        )
-    )
-
-    val maswe0004 = AuditorTree(
-        id = "maswe-0004",
-        title = "MASWE-0004: Hardcoded Secrets in APK",
-        startNode = "q1",
-        nodes = mapOf(
-            "q1" to QuestionNode(
-                text = "APK paketine gömülü statik gizli dizgiler (API secret, Private Key) var mı?",
-                options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q2")
-                )
-            ),
-            "q2" to QuestionNode(
-                text = "Sabit kodlanan anahtar kritik backend yetkisi sağlıyor mu?",
-                options = listOf(
-                    Option("Evet", "res_fail"),
-                    Option("Hayır (Genel istemci API anahtarı)", "q3")
-                )
-            ),
-            "q3" to QuestionNode(
-                text = "İstemci anahtarı SHA-1 ve Package Name ile kısıtlanmış mı?",
-                options = listOf(
-                    Option("Evet", "res_pass"),
-                    Option("Hayır", "res_fail")
-                )
-            ),
-            "res_pass" to ResultNode(status = "pass"),
-            "res_fail" to ResultNode(status = "fail")
-        )
-    )
-
-    val maswe0005 = AuditorTree(
-        id = "maswe-0005",
-        title = "MASWE-0005: Sensitive Data Leakage in Logs",
-        startNode = "q1",
-        nodes = mapOf(
-            "q1" to QuestionNode(
-                text = "Uygulama log basıyor mu (Log.d, Timber)?",
-                options = listOf(
-                    Option("Hayır", "res_pass"),
-                    Option("Evet", "q2")
-                )
-            ),
-            "q2" to QuestionNode(
-                text = "Release derlemelerinde loglar ProGuard/R8 ile tamamen kaldırılıyor mu?",
-                options = listOf(
-                    Option("Evet", "res_pass"),
-                    Option("Hayır", "q3")
-                )
-            ),
-            "q3" to QuestionNode(
-                text = "Canlı loglarda PII, token, parola veya ağ gövdeleri basılıyor mu?",
-                options = listOf(
-                    Option("Evet", "res_fail"),
-                    Option("Hayır", "res_pass")
-                )
-            ),
-            "res_pass" to ResultNode(status = "pass"),
-            "res_fail" to ResultNode(status = "fail")
-        )
-    )
-
-    val maswe0006 = AuditorTree(
-        id = "maswe-0006",
-        title = "MASWE-0006: Sensitive Data Exposed in Backups",
-        startNode = "q1",
-        nodes = mapOf(
-            "q1" to QuestionNode(
-                text = "AndroidManifest.xml dosyasında android:allowBackup kapalı (false) mı?",
-                options = listOf(
-                    Option("Evet", "res_pass"),
-                    Option("Hayır (true veya tanımsız)", "q2")
-                )
-            ),
-            "q2" to QuestionNode(
-                text = "dataExtractionRules ve fullBackupContent xml yapılandırmaları mevcut mu?",
-                options = listOf(
-                    Option("Hayır", "res_fail"),
-                    Option("Evet", "q3")
-                )
-            ),
-            "q3" to QuestionNode(
-                text = "Hassas SharedPreferences ve veritabanı dosyaları <exclude> ile hariç tutulmuş mu?",
-                options = listOf(
-                    Option("Evet", "res_pass"),
-                    Option("Hayır", "res_fail")
-                )
-            ),
-            "res_pass" to ResultNode(status = "pass"),
-            "res_fail" to ResultNode(status = "fail")
-        )
-    )
+    val maswe0001 = checklist(1, 4)
+    val maswe0002 = checklist(2, 3)
+    val maswe0003 = checklist(3, 4)
+    val maswe0004 = checklist(4, 3)
+    val maswe0005 = checklist(5, 3)
+    val maswe0006 = checklist(6, 4)
 
     val allStorageTrees: List<AuditorTree> = listOf(
         maswe0001,

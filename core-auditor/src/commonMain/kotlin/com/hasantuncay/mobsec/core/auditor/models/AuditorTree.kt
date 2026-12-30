@@ -22,18 +22,21 @@ sealed class AuditorNode {
 data class QuestionNode(
     override val type: String = "question",
     val text: String,
-    val options: List<Option> = emptyList()
+    val options: List<Option> = emptyList(),
+    val evidence: String = ""
 ) : AuditorNode()
 
 @Serializable
 data class Option(
     val text: String,
-    val next: String
+    val next: String,
+    val reviewNote: String = ""
 )
 
 @Serializable
 @SerialName("result")
 data class ResultNode(
     override val type: String = "result",
-    val status: String
+    val status: String,
+    val detail: String = ""
 ) : AuditorNode()

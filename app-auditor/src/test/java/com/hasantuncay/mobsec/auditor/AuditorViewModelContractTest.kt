@@ -51,7 +51,7 @@ class AuditorViewModelContractTest {
 
         // q1 -> q2 geçişi
         val q1Node = viewModel.getCurrentNode() as QuestionNode
-        val option = q1Node.options.first { it.text.contains("Evet") }
+        val option = q1Node.options.first { it.text == "scope_yes" }
         viewModel.selectOption(option)
 
         assertEquals("q2", viewModel.currentNodeId)
@@ -87,7 +87,7 @@ class AuditorViewModelContractTest {
         val viewModel = AuditorViewModel()
         viewModel.loadTree("maswe-0001")
         val q1Node = viewModel.getCurrentNode() as QuestionNode
-        val option = q1Node.options.first { it.text.contains("Evet") }
+        val option = q1Node.options.first { it.text == "scope_yes" }
 
         // Hızlı ardışık çift tıklama
         viewModel.selectOption(option)

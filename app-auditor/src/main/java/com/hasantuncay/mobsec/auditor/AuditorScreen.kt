@@ -1,198 +1,113 @@
 package com.hasantuncay.mobsec.auditor
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource as str
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.hasantuncay.mobsec.auditor.contract.AuditorUiState
-import com.hasantuncay.mobsec.auditor.domain.AuditSessionAggregator
+import com.hasantuncay.mobsec.auditor.domain.status
+import com.hasantuncay.mobsec.auditor.domain.summary
+import com.hasantuncay.mobsec.core.auditor.models.AnnotationEntry
 import com.hasantuncay.mobsec.core.auditor.data.StorageAuditorTrees
-import com.hasantuncay.mobsec.core.auditor.models.AuditVerdict
-import com.hasantuncay.mobsec.core.auditor.models.AuditorNode
-import com.hasantuncay.mobsec.core.auditor.models.Option
-import com.hasantuncay.mobsec.core.auditor.models.QuestionNode
-import com.hasantuncay.mobsec.core.auditor.models.ResultNode
+import com.hasantuncay.mobsec.core.auditor.models.AuditRecord
+import java.text.DateFormat
+import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AuditorScreen(
-    viewModel: AuditorViewModel = viewModel(),
-    onNavigateBackToDashboard: (() -> Unit)? = null
-) {
-    var isDashboardMode by remember { mutableStateOf(false) }
-    val uiState by viewModel.uiState.collectAsState()
+internal fun Confirm(label: Int, explanation: Int, dismiss: () -> Unit, confirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        text = { Text(str(explanation)) },
+        confirmButton = { TextButton(onClick = { dismiss(); confirm() }) { Text(str(label)) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(str(R.string.cancel)) } }
+    )
+}
 
-    val handleBack = {
-        if (!viewModel.popBackStack()) {
-            if (onNavigateBackToDashboard != null) {
-                onNavigateBackToDashboard()
-            } else {
-                isDashboardMode = true
+@Composable
+fun AuditorApp(archive: ArchiveViewModel = viewModel()) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var section by rememberSaveable { mutableStateOf<String?>(null) }
+    val records = archive.records
+    val audit = records?.firstOrNull { it.id == selected }
+    val tree = section?.let(StorageAuditorTrees::getTree)
+    val back = {
+        if (!archive.busy) {
+            archive.draft = AnnotationEntry("")
+            if (section != null) section = null else selected = null
+        }
+    }
+    LaunchedEffect(selected) { AuditSessionAggregator.clearSessions() }
+    BackHandler(enabled = selected != null || archive.busy, onBack = back)
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (audit != null) TextButton(enabled = !archive.busy, onClick = back) { Text(str(R.string.back)) }
+            Text(str(when {
+                tree != null -> labelId(tree.title)
+                audit != null -> R.string.dashboard
+                else -> R.string.archive
+            }), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 14.dp))
+        }
+        if (archive.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        when {
+            records == null -> {
+                if (archive.busy) Text(str(R.string.loading))
+                else Button(onClick = archive::reload) { Text(str(R.string.retry)) }
             }
+            audit == null -> ArchiveList(records, archive) { selected = it; section = null }
+            tree == null -> Dashboard(audit, archive, back) { section = it }
+            else -> key(audit.id, tree.id) { SectionScreen(audit, tree, archive, back) }
         }
     }
-
-    // Sistem geri tuşu yönetimi (BackHandler)
-    BackHandler(enabled = true) {
-        handleBack()
+    archive.message?.let {
+        AlertDialog(onDismissRequest = { archive.message = null }, text = { Text(str(it)) },
+            confirmButton = { TextButton(onClick = { archive.message = null }) { Text(str(R.string.close)) } })
     }
+}
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (isDashboardMode) "MASVS Storage Auditor" else viewModel.getTitle(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = handleBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Geri"
-                        )
-                    }
-                },
-                actions = {
-                    if (!isDashboardMode) {
-                        IconButton(onClick = { viewModel.restart() }) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Sıfırla"
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    titleContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            if (isDashboardMode) {
-                AuditorDashboard(
-                    onSelectMaswe = { masweId ->
-                        viewModel.loadTree(masweId)
-                        isDashboardMode = false
-                    }
-                )
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // LCE-O State Machine Render Alanı
-                    AnimatedContent(
-                        targetState = uiState,
-                        label = "Auditor LCE-O Animation",
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        modifier = Modifier.fillMaxSize()
-                    ) { state ->
-                        when (state) {
-                            is AuditorUiState.Loading -> {
-                                LoadingContent()
-                            }
-                            is AuditorUiState.Question -> {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    AuditBreadcrumbBar(
-                                        backStack = state.breadcrumbs,
-                                        currentNodeId = viewModel.currentNodeId
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    QuestionContent(
-                                        node = state.node,
-                                        onOptionSelected = viewModel::selectOption
-                                    )
-                                }
-                            }
-                            is AuditorUiState.Result -> {
-                                ResultContent(
-                                    node = state.node,
-                                    onRestart = viewModel::restart,
-                                    onBackToMenu = {
-                                        if (onNavigateBackToDashboard != null) {
-                                            onNavigateBackToDashboard()
-                                        } else {
-                                            isDashboardMode = true
-                                        }
-                                    }
-                                )
-                            }
-                            is AuditorUiState.Empty -> {
-                                EmptyContent(
-                                    onRetry = viewModel::restart,
-                                    onBack = {
-                                        if (onNavigateBackToDashboard != null) {
-                                            onNavigateBackToDashboard()
-                                        } else {
-                                            isDashboardMode = true
-                                        }
-                                    }
-                                )
-                            }
-                            is AuditorUiState.Error -> {
-                                ErrorContent(
-                                    message = state.message,
-                                    canRetry = state.canRetry,
-                                    onRetry = viewModel::restart,
-                                    onBack = {
-                                        if (onNavigateBackToDashboard != null) {
-                                            onNavigateBackToDashboard()
-                                        } else {
-                                            isDashboardMode = true
-                                        }
-                                    }
-                                )
-                            }
-                            is AuditorUiState.Offline -> {
-                                OfflineContent(
-                                    onDismiss = viewModel::restart
-                                )
-                            }
-                        }
-                    }
+@Composable
+private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, open: (String) -> Unit) {
+    var creating by rememberSaveable { mutableStateOf(false) }
+    if (creating) {
+        var target by remember { mutableStateOf("") }
+        var reviewer by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (!archive.busy) creating = false },
+            title = { Text(str(R.string.new_audit)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(target, { target = it.take(150) }, singleLine = true, label = { Text(str(R.string.target)) })
+                    OutlinedTextField(reviewer, { reviewer = it.take(80) }, singleLine = true, label = { Text(str(R.string.reviewer)) })
+                }
+            },
+            confirmButton = {
+                Button(enabled = !archive.busy && target.isNotBlank() && reviewer.isNotBlank(),
+                    onClick = { archive.create(target, reviewer) { creating = false; open(it) } }) {
+                    Text(str(R.string.begin))
+                }
+            },
+            dismissButton = { TextButton(enabled = !archive.busy, onClick = { creating = false }) { Text(str(R.string.cancel)) } }
+        )
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text(str(R.string.archive_note), style = MaterialTheme.typography.bodyMedium) }
+        item { Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.new_audit)) } }
+        items(records, key = { it.id }) { record ->
+            OutlinedCard(onClick = { open(record.id) }, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(record.target, style = MaterialTheme.typography.titleMedium)
+                    Text(str(R.string.record_metadata, record.reviewer, DateFormat.getDateTimeInstance().format(Date(record.createdAt))))
+                    Text(record.id, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -200,531 +115,54 @@ fun AuditorScreen(
 }
 
 @Composable
-fun LoadingContent() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Denetim ağacı yükleniyor...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+private fun Dashboard(audit: AuditRecord, archive: ArchiveViewModel, back: () -> Unit, select: (String) -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    var export by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(CreateDocument("text/markdown")) { archive.export(it, true) }
+    if (export) Confirm(R.string.export, R.string.export_note, { export = false }) {
+        archive.prepareReport(audit)
+        picker.launch("MASVS-${audit.id}.md")
     }
-}
-
-@Composable
-fun EmptyContent(onRetry: () -> Unit, onBack: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(56.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Ağaç Bulunamadı",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Bu kritere ait denetim ağacı boş veya henüz tanımlanmamış.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onBack) {
-                        Text("Geri Dön")
-                    }
-                    Button(onClick = onRetry) {
-                        Text("Yeniden Dene")
-                    }
-                }
-            }
-        }
+    if (confirmDelete) Confirm(R.string.delete_audit, R.string.delete_prompt, { confirmDelete = false }) {
+        archive.delete(audit.id) { back() }
     }
-}
-
-@Composable
-fun ErrorContent(
-    message: String,
-    canRetry: Boolean,
-    onRetry: () -> Unit,
-    onBack: () -> Unit
-) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
-            ),
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(56.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Denetim Hatası",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onBack) {
-                        Text("Menüye Dön")
-                    }
-                    if (canRetry) {
-                        Button(
-                            onClick = onRetry,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                        ) {
-                            Text("Yeniden Başlat")
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun OfflineContent(onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Default.WifiOff,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(56.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Çevrimdışı Mod",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Ağ bağlantısı kesildi. Karar motoru yerel olarak çalışmaya devam etmektedir.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Button(onClick = onDismiss) {
-                    Text("Devam Et")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun AuditBreadcrumbBar(backStack: List<String>, currentNodeId: String) {
-    if (backStack.isEmpty()) return
-
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        items(backStack) { stepId ->
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
-                border = null
-            ) {
-                Text(
-                    text = stepId,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text("→", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-        }
+    val trees = StorageAuditorTrees.allStorageTrees
+    val (resolved, counts) = remember(audit) { audit.summary() }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Text(
-                    text = currentNodeId,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-    }
-}
-
-/**
- * MASVS-STORAGE Denetim Dashboard'u:
- * Kategori ilerleme yüzdesi ve AuditSessionAggregator üzerinden MASWE rozetlerini gösterir.
- */
-@Composable
-fun AuditorDashboard(onSelectMaswe: (String) -> Unit) {
-    val progress = AuditSessionAggregator.getProgressPercentage()
-    val recordedSessions = AuditSessionAggregator.getRecordedSessions()
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                text = "OWASP MASVS-STORAGE Denetim Ağaçları",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-            Text(
-                text = "Mobil uygulamanızın depolama güvenliğini adım adım denetleyin.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
-            // İlerleme ve Rozet Kartı (Violation 4)
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Kategori İlerlemesi",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "%$progress (${recordedSessions.size}/6)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    LinearProgressIndicator(
-                        progress = { progress / 100f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-
-                    if (recordedSessions.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val score = AuditSessionAggregator.calculateDeterministicScore(recordedSessions)
-                        Text(
-                            text = "Deterministik Güvenlik Skoru: $score/100",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (score >= 80) Color(0xFF2E7D32) else Color(0xFFC62828),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-
-        items(StorageAuditorTrees.allStorageTrees) { tree ->
-            val session = AuditSessionAggregator.getSession(tree.id)
-
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onSelectMaswe(tree.id) }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(
-                                when (session?.verdict) {
-                                    AuditVerdict.PASS -> Color(0xFF2E7D32).copy(alpha = 0.15f)
-                                    AuditVerdict.FAIL -> Color(0xFFC62828).copy(alpha = 0.15f)
-                                    AuditVerdict.WARNING -> Color(0xFFE65100).copy(alpha = 0.15f)
-                                    AuditVerdict.INFO -> Color(0xFF0277BD).copy(alpha = 0.15f)
-                                    null -> MaterialTheme.colorScheme.primaryContainer
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = when (session?.verdict) {
-                                AuditVerdict.PASS -> Icons.Default.CheckCircle
-                                AuditVerdict.FAIL -> Icons.Default.Warning
-                                AuditVerdict.WARNING -> Icons.Default.Warning
-                                AuditVerdict.INFO -> Icons.Default.Info
-                                null -> Icons.Default.Security
-                            },
-                            contentDescription = null,
-                            tint = when (session?.verdict) {
-                                AuditVerdict.PASS -> Color(0xFF2E7D32)
-                                AuditVerdict.FAIL -> Color(0xFFC62828)
-                                AuditVerdict.WARNING -> Color(0xFFE65100)
-                                AuditVerdict.INFO -> Color(0xFF0277BD)
-                                null -> MaterialTheme.colorScheme.onPrimaryContainer
-                            }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = tree.id.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            // Rozet (AuditSessionAggregator üzerinden)
-                            if (session != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = when (session.verdict) {
-                                        AuditVerdict.PASS -> Color(0xFF2E7D32)
-                                        AuditVerdict.FAIL -> Color(0xFFC62828)
-                                        AuditVerdict.WARNING -> Color(0xFFE65100)
-                                        AuditVerdict.INFO -> Color(0xFF0277BD)
-                                    }
-                                ) {
-                                    Text(
-                                        text = session.verdict.name,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(audit.target, style = MaterialTheme.typography.titleMedium)
+                    Text(audit.reviewer)
+                    Text(str(R.string.progress, resolved, trees.size))
+                    LinearProgressIndicator(progress = { resolved.toFloat() / trees.size }, modifier = Modifier.fillMaxWidth())
+                    Text(str(R.string.control_counts), style = MaterialTheme.typography.labelMedium)
+                    for (pair in listOf(listOf("pass", "fail"), listOf("warning", "info"))) {
+                        Row {
+                            pair.forEach { key ->
+                                Text(str(R.string.count_label, str(labelId(key)), counts[key] ?: 0), Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelLarge)
                             }
                         }
-
-                        Text(
-                            text = tree.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
                     }
+                    Button(enabled = !archive.busy, onClick = { export = true }) { Text(str(R.string.export)) }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun QuestionContent(node: QuestionNode, onOptionSelected: (Option) -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = node.text,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 28.dp)
-            )
-
-            node.options.forEach { option ->
-                Button(
-                    onClick = { onOptionSelected(option) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text(
-                        text = option.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(8.dp)
-                    )
+        items(trees, key = { it.id }) { tree ->
+            val status = tree.status(audit.sessions[tree.id])
+            OutlinedCard(enabled = !archive.busy, onClick = { select(tree.id) }, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(tree.id.uppercase(), style = MaterialTheme.typography.labelMedium)
+                    Text(str(labelId(tree.title)), style = MaterialTheme.typography.titleMedium)
+                    Text(str(labelId(status)), color = when (status) {
+                        "fail" -> MaterialTheme.colorScheme.error
+                        "pending" -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.primary
+                    })
                 }
             }
         }
+        item { TextButton(enabled = !archive.busy, onClick = { confirmDelete = true }) { Text(str(R.string.delete_audit)) } }
     }
 }
-
-@Composable
-fun ResultContent(
-    node: ResultNode,
-    onRestart: () -> Unit,
-    onBackToMenu: () -> Unit
-) {
-    val status = node.status.lowercase()
-    val isSuccess = status == "pass"
-    val isWarning = status == "warning"
-    val isInfo = status == "info"
-
-    val (icon, color, title, desc) = when {
-        isSuccess -> Quadruple(
-            Icons.Filled.CheckCircle,
-            Color(0xFF2E7D32),
-            "GÜVENLİ (PASS)",
-            "Tebrikler! Uygulama bu MASVS güvenlik kriterine tam uyum sağlamaktadır."
-        )
-        isWarning -> Quadruple(
-            Icons.Filled.Info,
-            Color(0xFFE65100),
-            "UYARI (WARNING)",
-            "L1 güvenlik seviyesi karşılanıyor ancak L2 donanım güvencesi (StrongBox / TEE) eksik."
-        )
-        isInfo -> Quadruple(
-            Icons.Filled.Info,
-            Color(0xFF0277BD),
-            "BİLGİ (INFO)",
-            "Bu kriter uygulamanızın mimari bağlamına göre incelenmelidir."
-        )
-        else -> Quadruple(
-            Icons.Filled.Warning,
-            Color(0xFFC62828),
-            "ZAFİYET TESPİT EDİLDİ (FAIL)",
-            "Kritik güvenlik eksikliği saptandı! Lütfen ilgili MASWE standardına uygun şekilde zafiyeti kapatın."
-        )
-    }
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.08f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight()
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier
-                    .size(72.dp)
-                    .padding(bottom = 16.dp)
-            )
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-
-            Text(
-                text = desc,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(vertical = 20.dp)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onRestart,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Tekrar Denetle")
-                }
-                Button(
-                    onClick = onBackToMenu,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Menüye Dön")
-                }
-            }
-        }
-    }
-}
-
-private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

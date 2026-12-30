@@ -109,7 +109,7 @@ class AuditorViewModel(
     /**
      * Belirtilen MASWE kimliğine ait denetim ağacını yükler ve oturumu başlatır.
      */
-    fun loadTree(masweId: String) {
+    fun loadTree(masweId: String, storedPath: List<String> = emptyList()) {
         _uiState.value = AuditorUiState.Loading
         val tree = StorageAuditorTrees.getTree(masweId)
         if (tree == null || tree.nodes.isEmpty()) {
@@ -118,9 +118,11 @@ class AuditorViewModel(
         }
 
         currentTree = tree
-        currentMasweId = masweId
-        currentNodeId = tree.startNode
+        currentMasweId = tree.id
+        val path = storedPath
+        currentNodeId = path.lastOrNull() ?: tree.startNode
         _backStack.clear()
+        _backStack.addAll(path.dropLast(1))
         fallbackNode = null
         sessionStartTime = System.currentTimeMillis()
 
@@ -128,7 +130,7 @@ class AuditorViewModel(
         savedStateHandle[KEY_NODE_ID] = currentNodeId
         savedStateHandle[KEY_BACK_STACK] = ArrayList(_backStack)
 
-        updateUiStateForCurrentNode()
+        updateUiStateForCurrentNode(recordResult = path.isEmpty())
     }
 
     /**
@@ -161,7 +163,7 @@ class AuditorViewModel(
             if (_backStack.size >= MAX_ALLOWED_DEPTH) {
                 fallbackNode = ResultNode(status = "fail")
                 _uiState.value = AuditorUiState.Error(
-                    "Maksimum denetim derinliği ($MAX_ALLOWED_DEPTH) aşıldı (Livelock kalkanı).",
+                    "invalid",
                     canRetry = false
                 )
                 return
@@ -195,7 +197,7 @@ class AuditorViewModel(
                 savedStateHandle[KEY_BACK_STACK] = ArrayList(_backStack)
 
                 _uiState.value = AuditorUiState.Error(
-                    "Ağaç geçiş hatası: ${e.message ?: "Hedef düğüm bulunamadı: ${option.next}"}",
+                    "invalid",
                     canRetry = true
                 )
             }
@@ -210,6 +212,7 @@ class AuditorViewModel(
      */
     fun popBackStack(): Boolean {
         if (_backStack.isNotEmpty()) {
+            AuditSessionAggregator.invalidate(currentTree.id)
             val previousNodeId = _backStack.removeAt(_backStack.size - 1)
             currentNodeId = previousNodeId
             fallbackNode = null
@@ -237,6 +240,7 @@ class AuditorViewModel(
     }
 
     fun restart() {
+        AuditSessionAggregator.invalidate(currentTree.id)
         currentNodeId = currentTree.startNode
         _backStack.clear()
         fallbackNode = null
@@ -253,10 +257,10 @@ class AuditorViewModel(
     /**
      * Aktif düğüm durumuna göre StateFlow (AuditorUiState) ve AuditSessionAggregator'ı günceller.
      */
-    private fun updateUiStateForCurrentNode() {
+    private fun updateUiStateForCurrentNode(recordResult: Boolean = true) {
         if (fallbackNode != null) {
             _uiState.value = AuditorUiState.Error(
-                message = "Geçersiz veya eksik düğüm: $currentNodeId",
+                message = "invalid",
                 canRetry = true
             )
             return
@@ -279,10 +283,12 @@ class AuditorViewModel(
                 )
 
                 // C4: Terminal ResultNode'a ulaşıldığında AuditSessionAggregator'a kaydet
+                if (!recordResult) return
                 AuditSessionAggregator.recordSession(
                     masweId = currentMasweId,
                     verdict = verdict,
-                    durationMs = (System.currentTimeMillis() - sessionStartTime).coerceAtLeast(0L)
+                    durationMs = (System.currentTimeMillis() - sessionStartTime).coerceAtLeast(0L),
+                    path = _backStack + currentNodeId
                 )
             }
             null -> {

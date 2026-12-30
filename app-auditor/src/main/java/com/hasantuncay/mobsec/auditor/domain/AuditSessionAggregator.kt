@@ -1,6 +1,7 @@
 package com.hasantuncay.mobsec.auditor.domain
 
 import com.hasantuncay.mobsec.core.auditor.models.AuditVerdict
+import com.hasantuncay.mobsec.core.auditor.data.StorageAuditorTrees
 import java.util.concurrent.ConcurrentHashMap
 
 enum class CategoryStatus {
@@ -14,11 +15,13 @@ data class AuditSession(
     val masweId: String,
     val verdict: AuditVerdict,
     val isCompleted: Boolean,
-    val durationMs: Long = 0L
+    val durationMs: Long = 0L,
+    val path: List<String> = emptyList()
 )
 
 object AuditSessionAggregator {
 
+    private val storageIds = StorageAuditorTrees.allStorageTrees.map { it.id }.toSet()
     private val recordedSessions = ConcurrentHashMap<String, AuditSession>()
 
     /**
@@ -29,13 +32,14 @@ object AuditSessionAggregator {
         recordTelemetry(session)
     }
 
-    fun recordSession(masweId: String, verdict: AuditVerdict, durationMs: Long = 0L) {
+    fun recordSession(masweId: String, verdict: AuditVerdict, durationMs: Long = 0L, path: List<String> = emptyList()) {
         recordSession(
             AuditSession(
                 masweId = masweId,
                 verdict = verdict,
                 isCompleted = true,
-                durationMs = durationMs
+                durationMs = durationMs,
+                path = path.toList()
             )
         )
     }
@@ -45,9 +49,13 @@ object AuditSessionAggregator {
     fun getSession(masweId: String): AuditSession? = recordedSessions[masweId.lowercase().trim()]
 
     fun getProgressPercentage(): Int {
-        val totalCount = 6 // MASWE-0001 .. 0006
-        val completedCount = recordedSessions.values.count { it.isCompleted }
+        val totalCount = storageIds.size
+        val completedCount = storageIds.mapNotNull(::getSession).count { it.isCompleted && it.verdict != AuditVerdict.WARNING }
         return ((completedCount * 100) / totalCount).coerceIn(0, 100)
+    }
+
+    fun invalidate(masweId: String) {
+        recordedSessions.remove(masweId.lowercase().trim())
     }
 
     fun clearSessions() {
@@ -84,7 +92,7 @@ object AuditSessionAggregator {
         }
 
         // 4. Eğer denetim sayısı < 6 ise (tüm MASVS-STORAGE bitmediyse) ve henüz FAIL yoksa IN_PROGRESS dön
-        if (sessions.size < 6) {
+        if (masweIds.toSet() != storageIds) {
             return CategoryStatus.IN_PROGRESS
         }
 
@@ -104,11 +112,9 @@ object AuditSessionAggregator {
         if (sessions.isEmpty()) return 0
         calculateStatus(sessions) // Çelişki ve eksiklik kontrolü
 
-        val passCount = sessions.count { it.verdict == AuditVerdict.PASS }
-        val warningCount = sessions.count { it.verdict == AuditVerdict.WARNING }
-        val totalCount = 6
+        val passCount = sessions.count { it.masweId.trim().lowercase() in storageIds && it.verdict == AuditVerdict.PASS }
 
-        return ((passCount * 100 + warningCount * 50) / totalCount).coerceIn(0, 100)
+        return (passCount * 100 / storageIds.size).coerceIn(0, 100)
     }
 
     /**
