@@ -3,6 +3,7 @@ package com.hasantuncay.mobsec.maswe0003.secure
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.security.keystore.KeyInfo
 import com.hasantuncay.mobsec.maswe0003.common.Maswe0003Mitigation
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.hasantuncay.mobsec.common.models.data.MasterclassData
@@ -10,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,19 +26,14 @@ class Maswe0003SecureRepository @Inject constructor(
         when (mitigation) {
             Maswe0003Mitigation.INSECURE_STORAGE_LOCATION -> {
                 // MITIGATION 1: Generate and store the key purely in the Android Keystore
-                generateKeyInKeystore(keyAlias, useStrongBox = false)
-                "Key securely generated inside Android Keystore. Raw key bytes never leave the secure hardware."
+                val result = generateKeyInKeystore(keyAlias, useStrongBox = false)
+                "Key generated in Android Keystore. Observed protection: $result."
             }
             Maswe0003Mitigation.HARDCODED_KEY -> {
                 // MITIGATION 2: Runtime generation via Keystore (avoid hardcoding)
                 val runtimeAlias = "maswe0003_runtime_key"
-                generateKeyInKeystore(runtimeAlias, useStrongBox = true) // Prefer StrongBox for highest security
-                
-                // Check if key exists in Keystore to prove it works
-                val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-                val hasKey = keyStore.containsAlias(runtimeAlias)
-                
-                "Generated key dynamically at runtime. StrongBox backend used (if supported). Verified in Keystore: $hasKey"
+                val result = generateKeyInKeystore(runtimeAlias, useStrongBox = true)
+                "Generated key dynamically at runtime. Observed protection: $result."
             }
             Maswe0003Mitigation.INSECURE_KEY_IMPORT -> {
                 // MITIGATION 3: Do not import raw plaintext keys. Use wrapped key import.
@@ -45,7 +43,9 @@ class Maswe0003SecureRepository @Inject constructor(
         }
     }
 
-    private fun generateKeyInKeystore(alias: String, useStrongBox: Boolean) {
+    private fun generateKeyInKeystore(alias: String, useStrongBox: Boolean): String {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (keyStore.containsAlias(alias)) return observeProtection(keyStore.getKey(alias, null) as SecretKey)
         val keyGenerator = KeyGenerator.getInstance(
             KeyProperties.KEY_ALGORITHM_AES,
             "AndroidKeyStore"
@@ -63,7 +63,7 @@ class Maswe0003SecureRepository @Inject constructor(
             try {
                 keyGenerator.init(builder.build())
                 keyGenerator.generateKey()
-                return // Success with StrongBox
+                return observeProtection(keyStore.getKey(alias, null) as SecretKey)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 // Fallback to standard hardware keystore if StrongBox is unavailable
@@ -73,5 +73,24 @@ class Maswe0003SecureRepository @Inject constructor(
         
         keyGenerator.init(builder.build())
         keyGenerator.generateKey()
+        return observeProtection(keyStore.getKey(alias, null) as SecretKey)
+    }
+
+    private fun observeProtection(key: SecretKey): String {
+        val keyInfo = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore")
+            .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            return when (keyInfo.securityLevel) {
+                KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
+                KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "Trusted Execution Environment"
+                KeyProperties.SECURITY_LEVEL_SOFTWARE -> "software-backed Android Keystore"
+                else -> "unknown Android Keystore security level"
+            }
+        }
+        return if (keyInfo.isInsideSecureHardware) {
+            "hardware-backed; StrongBox is not distinguishable on this Android version"
+        } else {
+            "software-backed Android Keystore"
+        }
     }
 }

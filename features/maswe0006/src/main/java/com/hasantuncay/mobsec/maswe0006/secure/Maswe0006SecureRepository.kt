@@ -1,6 +1,8 @@
 package com.hasantuncay.mobsec.maswe0006.secure
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Log
 import com.hasantuncay.mobsec.common.models.data.MasterclassData
 import com.hasantuncay.mobsec.maswe0006.common.Maswe0006Mitigation
@@ -9,10 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
-import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.SecretKey
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,13 +21,13 @@ import javax.inject.Singleton
  * ✅ SECURE IMPLEMENTATION: MASWE-0006 (Backup Security & Exclusion Controls)
  *
  * TECHNICAL OVERVIEW:
- * Enforces OWASP MASVS-STORAGE-2 and MASTG-TEST-0006 controls.
+ * Demonstrates OWASP MASVS-STORAGE-2 controls and project checks aligned with MASTG-TEST-0216.
  *
  * DEFENSE-IN-DEPTH MITIGATIONS:
  * 1. BACKUP EXCLUSION RULES: `backup_rules.xml` (API < 31) declares granular `<exclude>` tags for credentials and databases.
- * 2. MANIFEST LEVEL DISABLING: `android:allowBackup="false"` prevents local ADB backup extraction (`adb backup`).
+ * 2. MANIFEST LEVEL DISABLING: `android:allowBackup="false"` is observed in the merged application info.
  * 3. TRANSFER EXCLUSION: `data_extraction_rules.xml` (API 31+) separates cloud backups from device-to-device migration rules.
- * 4. CRYPTOGRAPHIC PRE-ENCRYPTION: AES-256-GCM encryption with Keystore protection ensures any retained data is indecipherable.
+ * 4. CRYPTOGRAPHIC PRE-ENCRYPTION: AES-256-GCM uses a key managed by Android Keystore; hardware backing is device-dependent.
  */
 @Singleton
 class Maswe0006SecureRepository @Inject constructor(
@@ -39,36 +40,38 @@ class Maswe0006SecureRepository @Inject constructor(
     ): String? = withContext(Dispatchers.IO) {
         when (mitigation) {
             Maswe0006Mitigation.AUTOMATIC_SYSTEM_BACKUP -> {
-                // ✅ MITIGATION 1: Selective Auto-Backup Exclusion via backup_rules.xml
-                val excludedXmlRule = """<exclude domain="sharedpref" path="maswe0006_secure_prefs.xml"/>"""
-                Log.d("MASWE_0006", "Mitigation 1: Enforced backup_rules.xml exclusion: $excludedXmlRule")
-                "BACKUP RULES ENFORCED: Sensitive prefs excluded via `backup_rules.xml` (Zero cloud upload to Google Drive)"
+                val path = "maswe0006_encrypted_vault.bin"
+                val excluded = hasBackupExclusion("backup_rules", null, path)
+                Log.i("MASWE_0006", "Legacy backup XML exclusion for encrypted vault: $excluded")
+                if (excluded) "RULE PRESENT: The API 30-and-lower backup XML excludes the encrypted vault. Runtime backup behavior was not exercised."
+                else "RULE MISSING: The API 30-and-lower backup XML does not exclude the encrypted vault."
             }
 
             Maswe0006Mitigation.LOCAL_BACKUP -> {
-                // ✅ MITIGATION 2: Complete Disabling via android:allowBackup="false"
-                Log.d("MASWE_0006", "Mitigation 2: android:allowBackup=\"false\" declared in AndroidManifest.xml")
-                "ALLOW BACKUP DISABLED: `android:allowBackup=\"false\"` active. `adb backup` command yields 0 bytes / rejected."
+                val disabled = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP == 0
+                Log.i("MASWE_0006", "Merged ApplicationInfo allows backup: ${!disabled}")
+                if (disabled) "MANIFEST OBSERVATION: `android:allowBackup=\"false\"` is active. OEM device-to-device behavior still requires device testing."
+                else "MANIFEST OBSERVATION: Backup is enabled in the merged application info."
             }
 
             Maswe0006Mitigation.DEVICE_TO_DEVICE_TRANSFER -> {
                 // ✅ MITIGATION 3: API 31+ data_extraction_rules.xml with Device-Transfer Restrictions
-                val extractionRule = """<device-transfer><exclude domain="file" path="."/></device-transfer>"""
-                Log.d("MASWE_0006", "Mitigation 3: data_extraction_rules.xml blocks device-to-device migration: $extractionRule")
-                "D2D TRANSFER BLOCKED: `data_extraction_rules.xml` blocks credential cloning during phone migration."
+                val fileName = "maswe0006_encrypted_vault.bin"
+                val rulePresent = hasBackupExclusion("data_extraction_rules", "device-transfer", fileName)
+                Log.i("MASWE_0006", "Device-transfer exclusion declared for encrypted vault: $rulePresent")
+                if (rulePresent) "RULE PRESENT: The API 31+ device-transfer XML excludes the encrypted vault. OEM transfer behavior still requires device testing."
+                else "RULE MISSING: The API 31+ device-transfer XML does not exclude the encrypted vault."
             }
 
             Maswe0006Mitigation.UNENCRYPTED_BACKUP_DATA -> {
                 // ✅ MITIGATION 4: AES-256-GCM Pre-Encryption Before Storage
-                val keyGen = KeyGenerator.getInstance("AES")
-                keyGen.init(256)
-                val secretKey = keyGen.generateKey()
-
-                val iv = ByteArray(12).apply { SecureRandom().nextBytes(this) }
+                val secretKey = getOrCreateVaultKey()
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.ENCRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
+                cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+                val iv = cipher.iv
 
-                val plainData = "CONFIDENTIAL_DB: ${appData.gdprPii.directIdentifiers.fullName}|${appData.networkSession.oAuth2BearerToken}"
+                // Exercise encryption with a fixed lab marker; do not copy live session or identity fields.
+                val plainData = "SYNTHETIC_CONFIDENTIAL_DB_MARKER_MASWE0006"
                 val cipherBytes = cipher.doFinal(plainData.toByteArray())
 
                 val secureFile = File(context.filesDir, "maswe0006_encrypted_vault.bin")
@@ -77,9 +80,46 @@ class Maswe0006SecureRepository @Inject constructor(
                     fos.write(cipherBytes)
                 }
 
-                Log.d("MASWE_0006", "Mitigation 4: Data encrypted with AES-256-GCM before writing to ${secureFile.name}")
-                "PRE-ENCRYPTED WITH AES-GCM: ${secureFile.name} (Unreadable without hardware Keystore key even if backed up)"
+                Log.i("MASWE_0006", "Synthetic data encrypted with an Android Keystore-managed AES-GCM key before write")
+                "ENCRYPTED WITH AES-GCM: ${secureFile.name} (Android Keystore-managed key; hardware backing is device-dependent)"
             }
         }
+    }
+
+    private fun hasBackupExclusion(resourceName: String, containerName: String?, path: String): Boolean {
+        val resourceId = context.resources.getIdentifier(resourceName, "xml", context.packageName)
+        if (resourceId == 0) return false
+        return context.resources.getXml(resourceId).use { parser ->
+            var inContainer = containerName == null
+            var found = false
+            while (parser.eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && parser.name == containerName) inContainer = true
+                if (parser.eventType == org.xmlpull.v1.XmlPullParser.END_TAG && parser.name == containerName) inContainer = false
+                if (inContainer && parser.eventType == org.xmlpull.v1.XmlPullParser.START_TAG &&
+                    parser.name == "exclude" && parser.getAttributeValue(null, "path") == path
+                ) found = true
+                parser.next()
+            }
+            found
+        }
+    }
+
+    private fun getOrCreateVaultKey(): SecretKey {
+        val alias = "maswe0006_secure_vault_key_v1"
+        val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                alias,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .build()
+        )
+        return generator.generateKey()
     }
 }

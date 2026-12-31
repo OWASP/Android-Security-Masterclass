@@ -5,19 +5,19 @@
 
     <string name="maswe_0004_id">MASWE-0004</string>
 
-    <string name="maswe_0004_msg_assets_secure">Secrets moved to remote config or Android Keystore. APK contains no sensitive values.</string>
+    <string name="maswe_0004_msg_assets_secure">Guidance only: this sample has no provider-side API-key restriction configuration. Verify any public client key and provider policy separately.</string>
 
     <string name="maswe_0004_msg_assets_vuln">API key in strings.xml is trivially accessible — apktool decodes resources without needing to decompile Kotlin.</string>
 
-    <string name="maswe_0004_msg_build_leftovers_secure">Build variants enforce different configs. Release build contains no debug endpoints or verbose logging.</string>
+    <string name="maswe_0004_msg_build_leftovers_secure">The shared release build disables R8 minification. Inspect the built release APK for debug endpoints and build leftovers.</string>
 
     <string name="maswe_0004_msg_build_leftovers_vuln">Debug API base URL and logging flag accidentally shipped in the release build — network interceptors could target staging.</string>
 
-    <string name="maswe_0004_msg_library_secure">SDK initialized server-side or with a short-lived token fetched at launch. No secret in APK.</string>
+    <string name="maswe_0004_msg_library_secure">Guidance only: no CI dependency-secret scan is connected. Review dependencies and the built package.</string>
 
     <string name="maswe_0004_msg_library_vuln">Analytics/push SDK initialized with hardcoded write key bundled in the APK.</string>
 
-    <string name="maswe_0004_msg_source_code_secure">Secret fetched at runtime from a secure backend. Never present in compiled code.</string>
+    <string name="maswe_0004_msg_source_code_secure">Guidance only: this demo has no backend or BFF and does not mint a token. Keep privileged credentials on a trusted server.</string>
 
     <string name="maswe_0004_msg_source_code_vuln">API key hardcoded as a String constant — extractable via JADX or strings command on APK.</string>
 

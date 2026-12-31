@@ -1,0 +1,8 @@
+<resources>
+    <string name="appearance">Görünüm</string>
+    <string name="appearance_system">Sistem</string>
+    <string name="appearance_light">Açık</string>
+    <string name="appearance_dark">Koyu</string>
+    <string name="appearance_palette">Renk paleti</string>
+    <string name="appearance_mode">Tema</string>
+</resources>

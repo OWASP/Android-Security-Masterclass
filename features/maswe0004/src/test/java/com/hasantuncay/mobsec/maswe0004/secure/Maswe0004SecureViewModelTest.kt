@@ -49,9 +49,9 @@ class Maswe0004SecureViewModelTest {
     }
 
     @Test
-    fun `execute mitigation confirms BFF ephemeral token protection`() = runTest {
+    fun `execute mitigation shows that BFF protection is not integrated`() = runTest {
         val mitigation = Maswe0004Mitigation.SOURCE_CODE
-        val expectedMessage = "BFF PROXY ACTIVE: Zero secrets on device. Dynamic token minted: jwt_ephemeral"
+        val expectedMessage = "NOT INTEGRATED: This demo has no backend or BFF and did not mint a token. Keep privileged credentials on a trusted server."
 
         coEvery { repository.executeMitigation(mitigation, any()) } returns expectedMessage
 

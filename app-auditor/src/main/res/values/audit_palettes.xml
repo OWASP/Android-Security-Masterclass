@@ -1,0 +1,9 @@
+<resources>
+    <string name="audit_palette_cobalt">Graphite and cobalt</string>
+    <string name="audit_palette_carbon">Carbon and yellow</string>
+    <string name="audit_palette_ice">Midnight and ice blue</string>
+    <string name="audit_palette_ink">Ink and red</string>
+    <string name="audit_palette_rose">Porcelain and dusty rose</string>
+    <string name="audit_palette_ember">Anthracite and coral</string>
+    <string name="audit_palette_original">Petrol and mint</string>
+</resources>

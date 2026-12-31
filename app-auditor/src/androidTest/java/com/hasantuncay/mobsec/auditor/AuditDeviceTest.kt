@@ -64,6 +64,57 @@ class AuditDeviceTest {
         assertFalse(AuditStore(compose.activity).read().any { it.target == target })
     }
 
+    @Test fun draftAndLastLocationSurviveActivityRecreation() {
+        val target = "Draft-" + UUID.randomUUID().toString().take(8)
+        click(R.string.new_audit)
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput(target)
+        fields[1].performTextInput("Reviewer")
+        compose.onNodeWithText(label(R.string.begin)).performClick()
+        waitFor("MASWE-0001")
+        compose.onNodeWithText("MASWE-0001").performClick()
+        click(R.string.scope_yes)
+        val draft = "DRAFT-" + UUID.randomUUID().toString().take(8)
+        waitFor(label(R.string.m1_c1_question))
+        compose.onNode(hasSetTextAction()).performTextInput(draft)
+        compose.waitUntil(15000) {
+            runCatching {
+                AuditStore(compose.activity).read().firstOrNull { it.target == target }
+                    ?.sessions?.get("maswe-0001")?.annotations?.get("q2")?.note == draft
+            }.getOrDefault(false)
+        }
+
+        compose.activityRule.scenario.recreate()
+        waitFor(label(R.string.m1_c1_question))
+        compose.onNodeWithText(draft).assertExists()
+
+        compose.onNodeWithText(label(R.string.back)).performClick()
+        waitFor(label(R.string.dashboard))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(R.string.delete_audit)))
+        compose.onNodeWithText(label(R.string.delete_audit)).performClick()
+        compose.onAllNodesWithText(label(R.string.delete_audit)).onLast().performClick()
+        waitFor(label(R.string.new_audit))
+    }
+
+    @Test fun catalogSearchShowsAllAreasWithoutOpeningUnimplementedChecklists() {
+        val target = "Catalog-" + UUID.randomUUID().toString().take(8)
+        click(R.string.new_audit)
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput(target)
+        fields[1].performTextInput("Reviewer")
+        compose.onNodeWithText(label(R.string.begin)).performClick()
+        waitFor("MASWE-0001")
+
+        compose.onNodeWithText("MASWE-0001").performScrollTo()
+        compose.onNode(hasSetTextAction()).performTextInput("MASWE-0078")
+        waitFor("MASWE-0078")
+        compose.onNodeWithText("MASWE-0078").assertIsNotEnabled()
+        compose.onNodeWithText(label(R.string.topic_not_enabled)).assertExists()
+
+        compose.onNodeWithText(label(R.string.back)).performClick()
+        waitFor(label(R.string.new_audit))
+    }
+
     @Test fun encryptedArchiveDetectsDamageAndKeepsAttachmentsOutOfReports() {
         val context = compose.activity
         val dir = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdirs() }

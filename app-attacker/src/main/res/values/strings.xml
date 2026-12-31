@@ -38,7 +38,7 @@
     <string name="exploit_title_v5_path">FileProvider Path Traversal</string>
     <string name="exploit_desc_v5_path">Sends a ../../../ URI payload to the vulnerable File Provider to steal internal sandbox data.</string>
     <string name="exploit_cwe_v5_path">CWE-22, CWE-284</string>
-    <string name="exploit_status_v5_path">ACTIVE — Payload Ready</string>
+    <string name="exploit_status_v5_path">UNSUPPORTED — Target provider is not implemented</string>
 
     <string name="exploit_id_maswe0002">MASWE-0002</string>
     <string name="exploit_title_external_storage">External Storage Decryptor</string>
@@ -67,6 +67,7 @@
 
     <string name="label_active">ACTIVE</string>
     <string name="label_coming_soon">COMING SOON</string>
+    <string name="label_not_applicable">NOT SUPPORTED · no broad FileProvider traversal probe</string>
     <string name="btn_exploit">EXPLOIT</string>
 
     <!-- Exploit Receiver Activity -->

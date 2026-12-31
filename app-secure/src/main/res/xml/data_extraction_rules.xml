@@ -14,7 +14,9 @@
         <exclude domain="database" path="maswe0002_secure.db-shm"/>
         
         <exclude domain="file" path="datastore/maswe0002_secure.json"/>
-        <exclude domain="file" path="maswe0002_safe_internal.json"/>
+        <exclude domain="file" path="maswe0002_safe_internal.enc"/>
+        <exclude domain="file" path="maswe0006_encrypted_vault.bin"/>
+        <exclude domain="file" path="secure_app_debug.log"/>
     </cloud-backup>
     <device-transfer>
         <!-- Device-to-device transfers MAY migrate Keystore keys in some cases (e.g., Pixel to Pixel), 
@@ -27,6 +29,8 @@
         <exclude domain="database" path="maswe0002_secure.db-shm"/>
         
         <exclude domain="file" path="datastore/maswe0002_secure.json"/>
-        <exclude domain="file" path="maswe0002_safe_internal.json"/>
+        <exclude domain="file" path="maswe0002_safe_internal.enc"/>
+        <exclude domain="file" path="maswe0006_encrypted_vault.bin"/>
+        <exclude domain="file" path="secure_app_debug.log"/>
     </device-transfer>
 </data-extraction-rules>

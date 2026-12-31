@@ -1,0 +1,9 @@
+<resources>
+    <string name="audit_palette_cobalt">Grafit ve kobalt</string>
+    <string name="audit_palette_carbon">Karbon ve işaret sarısı</string>
+    <string name="audit_palette_ice">Gece ve buz mavisi</string>
+    <string name="audit_palette_ink">Mürekkep ve kırmızı</string>
+    <string name="audit_palette_rose">Porselen ve gül kurusu</string>
+    <string name="audit_palette_ember">Antrasit ve soluk mercan</string>
+    <string name="audit_palette_original">Petrol ve nane</string>
+</resources>

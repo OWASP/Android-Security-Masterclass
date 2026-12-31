@@ -30,6 +30,7 @@ include(":app-attacker")   // Malicious third-party app for IPC exploit demonstr
 include(":common")
 include(":core-auditor")
 include(":app-auditor")
+include(":training-sdk-sample")
 include(":features:maswe0001")
 include(":features:maswe0002")
 include(":features:maswe0003")

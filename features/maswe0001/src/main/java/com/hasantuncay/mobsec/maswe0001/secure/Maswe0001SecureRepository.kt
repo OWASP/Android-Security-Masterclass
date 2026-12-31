@@ -229,19 +229,17 @@ class Maswe0001SecureRepository @Inject constructor(
         var resultPath: String? = null
         withContext(Dispatchers.IO) {
             val tempFile = File.createTempFile("secure_temp_", ".txt", context.cacheDir)
-            
-            // MITIGATION: Delete file when VM exits, or explicitly via .delete()
-            tempFile.deleteOnExit()
-
-            val token = appData.networkSession.oAuth2BearerToken
-            FileOutputStream(tempFile).use { out ->
-                out.write("Temporary Session Dump: $token".toByteArray())
+            try {
+                val token = appData.networkSession.oAuth2BearerToken.toByteArray(Charsets.UTF_8)
+                val encrypted = getTinkAead().encrypt(token, "MASWE-0001-TEMP".toByteArray())
+                FileOutputStream(tempFile).use { it.write(encrypted) }
+                if (!tempFile.delete() && tempFile.exists()) {
+                    error("Temporary encrypted file could not be removed")
+                }
+                resultPath = "${tempFile.absolutePath} (encrypted before write; deletion confirmed)"
+            } finally {
+                if (tempFile.exists()) tempFile.delete()
             }
-
-            // Immediately explicitly delete after use as a best practice
-            tempFile.delete()
-
-            withContext(Dispatchers.Main) { resultPath = "${tempFile.absolutePath} (Deleted explicitly)" }
         }
         return resultPath
     }

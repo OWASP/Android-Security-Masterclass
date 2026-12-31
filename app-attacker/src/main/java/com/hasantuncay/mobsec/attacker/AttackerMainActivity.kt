@@ -16,9 +16,13 @@ import com.hasantuncay.mobsec.attacker.navigation.DashboardRoute
 import com.hasantuncay.mobsec.attacker.navigation.Maswe0001ExploitRoute
 import com.hasantuncay.mobsec.attacker.navigation.Maswe0002ExploitRoute
 import com.hasantuncay.mobsec.attacker.navigation.Maswe0005ExploitRoute
+import com.hasantuncay.mobsec.attacker.navigation.MasweApkInspectionRoute
+import com.hasantuncay.mobsec.attacker.navigation.Maswe0006ReviewRoute
 import com.hasantuncay.mobsec.attacker.screens.DashboardScreen
 import com.hasantuncay.mobsec.attacker.storage.Maswe0001ExploitScreen
 import com.hasantuncay.mobsec.attacker.storage.Maswe0002ExploitScreen
+import com.hasantuncay.mobsec.attacker.storage.MasweApkInspectionScreen
+import com.hasantuncay.mobsec.attacker.storage.Maswe0006BackupReviewScreen
 import com.hasantuncay.mobsec.attacker.platform.Maswe0005ExploitScreen
 import com.hasantuncay.mobsec.attacker.theme.AttackerTheme
 
@@ -110,21 +114,17 @@ fun AttackerApp(
                             )
                         )
                     },
-                    onOpenPathTraversalExploit = {
-                        val payloadUri = "content://com.hasantuncay.mobsec.vulnerable.provider/download?file=../shared_prefs/maswe0001_v5_sensitive.xml"
-                        backStack.add(
-                            Maswe0001ExploitRoute(
-                                uriString = payloadUri,
-                                exploitId = "$maswe0001Id (Vector 8)",
-                                exploitDesc = "Path Traversal (CWE-22)"
-                            )
-                        )
-                    },
                     onOpenLogcatExploit = {
                         backStack.add(Maswe0005ExploitRoute)
                     },
                     onOpenExternalStorageExploit = {
                         backStack.add(Maswe0002ExploitRoute)
+                    },
+                    onOpenApkInspection = { masweId ->
+                        backStack.add(MasweApkInspectionRoute(masweId))
+                    },
+                    onOpenBackupReview = {
+                        backStack.add(Maswe0006ReviewRoute)
                     }
                 )
             }
@@ -141,6 +141,12 @@ fun AttackerApp(
             }
             entry<Maswe0002ExploitRoute> {
                 Maswe0002ExploitScreen(onBack = handleBack)
+            }
+            entry<MasweApkInspectionRoute> { route ->
+                MasweApkInspectionScreen(masweId = route.masweId, onBack = handleBack)
+            }
+            entry<Maswe0006ReviewRoute> {
+                Maswe0006BackupReviewScreen(onBack = handleBack)
             }
         }
     )

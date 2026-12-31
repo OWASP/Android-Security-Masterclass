@@ -24,6 +24,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <queries>
+        <package android:name="com.hasantuncay.mobsec" />
+        <package android:name="com.hasantuncay.mobsec.secure" />
+    </queries>
+
     <!--
       ⚠️ VULNERABLE SETUP (For educational demonstration only)
       The attacker app requests READ_LOGS to demonstrate MASWE-0005.

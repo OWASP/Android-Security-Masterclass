@@ -4,6 +4,11 @@ import com.hasantuncay.mobsec.core.auditor.models.AuditVerdict
 import com.hasantuncay.mobsec.core.auditor.models.Option
 import com.hasantuncay.mobsec.core.auditor.models.QuestionNode
 import com.hasantuncay.mobsec.core.auditor.models.ResultNode
+import com.hasantuncay.mobsec.core.auditor.models.AuditRecord
+import com.hasantuncay.mobsec.core.auditor.models.AnnotationEntry
+import com.hasantuncay.mobsec.common.architecture.UiStateMarker
+import com.hasantuncay.mobsec.common.architecture.UiIntentMarker
+import com.hasantuncay.mobsec.common.architecture.UiEffectMarker
 
 /**
  * AuditorContract: app-auditor MVI Durum Makinesi Sözleşmesi.
@@ -16,6 +21,27 @@ sealed interface AuditorUiState {
     data object Empty : AuditorUiState
     data class Error(val message: String, val canRetry: Boolean = true) : AuditorUiState
     data object Offline : AuditorUiState
+}
+
+data class AuditArchiveState(
+    val records: List<AuditRecord>? = null,
+    val busy: Boolean = false,
+    val error: Int? = null,
+    val draft: AnnotationEntry = AnnotationEntry(""),
+    val activeAuditId: String? = null,
+    val activeTreeId: String? = null,
+) : UiStateMarker
+
+sealed interface AuditArchiveIntent : UiIntentMarker {
+    data object Reload : AuditArchiveIntent
+    data class DraftChanged(val entry: AnnotationEntry) : AuditArchiveIntent
+    data class PersistDraft(val auditId: String, val treeId: String, val nodeId: String, val entry: AnnotationEntry) : AuditArchiveIntent
+    data class SetActiveLocation(val auditId: String?, val treeId: String?) : AuditArchiveIntent
+    data object ClearError : AuditArchiveIntent
+}
+
+sealed interface AuditArchiveEffect : UiEffectMarker {
+    data class Saved(val auditId: String) : AuditArchiveEffect
 }
 
 /**

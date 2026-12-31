@@ -155,4 +155,9 @@
     <string name="record_metadata">%1$s · %2$s</string>
     <string name="question_label">K%1$d · %2$s</string>
     <string name="hash_label">SHA-256 · %1$s</string>
+    <string name="search_topics">Search MASWE topics</string>
+    <string name="search_topics_hint">Search by code, topic or area</string>
+    <string name="no_topics_found">No topics match this search.</string>
+    <string name="category_progress">%1$d of %2$d reviewed · %3$d available in this module</string>
+    <string name="topic_not_enabled">Checklist not available in this module yet</string>
 </resources>

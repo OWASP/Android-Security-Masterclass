@@ -47,6 +47,10 @@ class Maswe0005VulnerableRepository @Inject constructor(
         vector: Maswe0005Vector,
         appData: MasterclassData
     ): String? {
+        // File logging is private storage; only Logcat vectors emit a non-sensitive observer marker.
+        if (vector != Maswe0005Vector.LOCAL_FILE) {
+            Log.i("MASWE0005_LAB", "EVENT:${vector.name}")
+        }
         when (vector) {
             Maswe0005Vector.SYSTEM_CONSOLE -> triggerSystemConsoleLeak(appData)
             Maswe0005Vector.NETWORK_INTERCEPTOR -> triggerNetworkLeak(appData)
@@ -64,7 +68,7 @@ class Maswe0005VulnerableRepository @Inject constructor(
         try {
             context.startActivity(exploitIntent)
         } catch (e: android.content.ActivityNotFoundException) {
-            Log.w("VULN_0005", "Attacker app not installed.")
+            Log.w("VULN_LAUNCH", "Attacker lab UI is not installed.")
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 Toast.makeText(context, context.getString(CommonR.string.error_attacker_app_not_installed), Toast.LENGTH_LONG).show()
             }

@@ -1,0 +1,119 @@
+package com.hasantuncay.mobsec.auditor
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+
+internal enum class AuditMode(@StringRes val label: Int) {
+    SYSTEM(R.string.appearance_system),
+    LIGHT(R.string.appearance_light),
+    DARK(R.string.appearance_dark);
+
+    fun isDark(systemDark: Boolean) = this == DARK || (this == SYSTEM && systemDark)
+}
+
+internal fun AuditPalette.scheme(isDark: Boolean): ColorScheme {
+    val tones = tones(isDark)
+    val defaults = if (isDark) darkColorScheme() else lightColorScheme()
+    return with(tones) {
+        defaults.copy(
+            primary = primary, onPrimary = onPrimary,
+            primaryContainer = soft, onPrimaryContainer = primary,
+            secondary = muted, onSecondary = surface,
+            secondaryContainer = soft, onSecondaryContainer = ink,
+            tertiary = primary, onTertiary = onPrimary,
+            tertiaryContainer = soft, onTertiaryContainer = primary,
+            background = base, onBackground = ink,
+            surface = surface, onSurface = ink,
+            surfaceVariant = lerp(surface, line, 0.36f), onSurfaceVariant = muted,
+            surfaceTint = primary, outline = muted, outlineVariant = line,
+            surfaceContainerLowest = base, surfaceContainerLow = surface,
+            surfaceContainer = lerp(surface, line, 0.12f),
+            surfaceContainerHigh = lerp(surface, line, 0.22f),
+            surfaceContainerHighest = lerp(surface, line, 0.32f),
+            surfaceBright = if (isDark) line else surface,
+            surfaceDim = if (isDark) base else line,
+            inverseSurface = ink, inverseOnSurface = base,
+            inversePrimary = this@scheme.tones(!isDark).primary,
+            error = when {
+                isDark -> Color(0xFFFF9792)
+                this@scheme == AuditPalette.INK -> Color(0xFFC62734)
+                else -> Color(0xFFB02331)
+            },
+            onError = if (isDark) Color(0xFF281717) else Color.White,
+        )
+    }
+}
+
+@Composable
+internal fun AppearanceDialog(
+    palette: AuditPalette,
+    mode: AuditMode,
+    dark: Boolean,
+    onPalette: (AuditPalette) -> Unit,
+    onMode: (AuditMode) -> Unit,
+    close: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.appearance)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.appearance_mode), style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.selectableGroup()) {
+                    AuditMode.entries.forEach { item ->
+                        PreferenceRow(item.label, mode == item, { onMode(item) })
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                Text(stringResource(R.string.appearance_palette), style = MaterialTheme.typography.titleSmall)
+                Column(Modifier.selectableGroup()) {
+                    AuditPalette.entries.sortedBy { it != AuditPalette.ORIGINAL }.forEach { item ->
+                        PreferenceRow(item.label, palette == item, { onPalette(item) }) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                listOf(item.panel, item.accent, item.tones(dark).primary).forEach { color ->
+                                    Box(Modifier.size(14.dp, 22.dp).background(color, RoundedCornerShape(3.dp)))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.close)) } }
+    )
+}
+
+@Composable
+private fun PreferenceRow(
+    @StringRes label: Int,
+    selected: Boolean,
+    select: () -> Unit,
+    preview: @Composable () -> Unit = {},
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(selected, role = Role.RadioButton, onClick = select)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(stringResource(label), Modifier.weight(1f))
+        preview()
+    }
+}

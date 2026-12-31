@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="maswe_0006_desc">App data included in ADB or cloud backups, allowing sensitive data extraction without root. (Coming soon)</string>
+    <string name="maswe_0006_desc">Review backup eligibility and device-transfer rules for sensitive app data. Runtime backup and restore behavior depends on the Android version and device.</string>
 
     <string name="maswe_0006_id">MASWE-0006</string>
 
-    <string name="maswe_0006_msg_auto_backup_secure">backup_rules.xml excludes all sensitive files and databases from cloud backup.</string>
+    <string name="maswe_0006_msg_auto_backup_secure">The API 30-and-lower backup rules exclude the encrypted MASWE-0006 vault file. Runtime cloud backup was not exercised.</string>
 
-    <string name="maswe_0006_msg_auto_backup_vuln">App data included in Google cloud backup by default. Credentials extractable from any signed-in device.</string>
+    <string name="maswe_0006_msg_auto_backup_vuln">A synthetic SharedPreferences marker was written to an app-data location with no exclusion rule. Cloud backup and extraction were not performed.</string>
 
-    <string name="maswe_0006_msg_d2d_transfer_secure">data_extraction_rules.xml disables cloud and device transfer for sensitive files.</string>
+    <string name="maswe_0006_msg_d2d_transfer_secure">The API 31+ device-transfer rules exclude the encrypted MASWE-0006 vault file. OEM transfer behavior still requires device verification.</string>
 
-    <string name="maswe_0006_msg_d2d_transfer_vuln">Session tokens and credentials migrate uncontrolled during Google\u2019s device-to-device transfer.</string>
+    <string name="maswe_0006_msg_d2d_transfer_vuln">Synthetic markers were written without a device-transfer exclusion. Migration and restore were not performed.</string>
 
-    <string name="maswe_0006_msg_local_backup_secure">android:allowBackup="false" in Manifest. ADB backup command returns empty archive.</string>
+    <string name="maswe_0006_msg_local_backup_secure">The merged application info has android:allowBackup="false". This does not prove every OEM device-transfer path is disabled.</string>
 
-    <string name="maswe_0006_msg_local_backup_vuln">Sensitive DB exported via `adb backup` — extractable on any laptop without root.</string>
+    <string name="maswe_0006_msg_local_backup_vuln">A synthetic SQLite file was created in app-private storage while backup is enabled. A host backup or extraction was not performed.</string>
 
-    <string name="maswe_0006_msg_unencrypted_backup_secure">Database encrypted with SQLCipher before backup. Backup file is unreadable without the Keystore-bound key.</string>
+    <string name="maswe_0006_msg_unencrypted_backup_secure">The synthetic vault payload is encrypted with AES-GCM and an Android Keystore key before it is written. Backup and restore were not tested.</string>
 
-    <string name="maswe_0006_msg_unencrypted_backup_vuln">Plaintext database included in backup — anyone with the backup file can open it directly in SQLite Browser.</string>
+    <string name="maswe_0006_msg_unencrypted_backup_vuln">A synthetic plaintext SQLite database was created in app-private storage. No backup artifact was created or inspected.</string>
 
     <string name="maswe_0006_title">Sensitive Data Not Excluded From Backup</string>
 

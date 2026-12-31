@@ -11,7 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
+import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -49,22 +49,28 @@ class Maswe0002SecureRepository @Inject constructor(
     private suspend fun secureInternalStorage(appData: MasterclassData): String? {
         var resultPath: String? = null
         withContext(Dispatchers.IO) {
-            // SECURE: Writing to context.filesDir (Internal Storage sandbox)
-            // No other app can read this, even without encryption (unless rooted).
-            val secureDir = context.filesDir
-            val secureFile = File(secureDir, "maswe0002_internal.json")
-            
-            val payload = """
-                {
-                  "auth_token": "${appData.networkSession.oAuth2BearerToken}",
-                  "pan": "${appData.pciDss.cardholderData.primaryAccountNumber}"
+            val secureFile = File(context.filesDir, "maswe0002_safe_internal.enc")
+            val legacyPlaintextFile = File(context.filesDir, "maswe0002_internal.json")
+            try {
+                if (legacyPlaintextFile.exists() && !legacyPlaintextFile.delete()) {
+                    error("Could not remove the legacy plaintext copy")
                 }
-            """.trimIndent()
-
-            FileOutputStream(secureFile).use { it.write(payload.toByteArray()) }
-
-            Log.i("SECURE_0002", "Mitigation 1 | Data written to internal sandbox: ${secureFile.absolutePath}")
-            withContext(Dispatchers.Main) { resultPath = secureFile.absolutePath }
+                if (secureFile.exists() && !secureFile.delete()) {
+                    error("Could not replace the previous encrypted copy")
+                }
+                val payload = JSONObject()
+                    .put("auth_token", appData.networkSession.oAuth2BearerToken)
+                    .put("pan", appData.pciDss.cardholderData.primaryAccountNumber)
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+                writeEncryptedFile(secureFile, payload)
+                Log.i("SECURE_0002", "Mitigation 1 | Encrypted data stored in the internal app sandbox")
+                resultPath = secureFile.absolutePath
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.e("SECURE_0002", "Internal encrypted storage failed", e)
+                showError("Secure storage failed: ${e.message}")
+            }
         }
         return resultPath
     }
@@ -75,7 +81,7 @@ class Maswe0002SecureRepository @Inject constructor(
     /**
      * If data MUST be stored in External Storage, it must be encrypted using 
      * a secure, non-deterministic authenticated algorithm (AES-256-GCM), with a 
-     * key that is hardware-bound and safely stored in the Android Keystore.
+     * key managed by Android Keystore. Hardware backing depends on the device.
      */
     private suspend fun secureEncryptedFile(appData: MasterclassData, fileName: String): String? {
         var resultPath: String? = null
@@ -92,24 +98,7 @@ class Maswe0002SecureRepository @Inject constructor(
             val payload = appData.networkSession.oAuth2BearerToken.toByteArray()
 
             try {
-                // SECURE: Use Jetpack Security MasterKey.
-                // It generates an AES-256-GCM key inside the Android Keystore hardware.
-                // The key cannot be extracted, hardcoded, leaked on the filesystem, or reused on other devices.
-                val masterKey = MasterKey.Builder(context)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build()
-
-                // EncryptedFile wraps StreamingAead and automatically encrypts data written to disk.
-                val encryptedFile = EncryptedFile.Builder(
-                    context,
-                    file,
-                    masterKey,
-                    EncryptedFile.FileEncryptionScheme.AES256_GCM_HKDF_4KB
-                ).build()
-
-                encryptedFile.openFileOutput().use { out ->
-                    out.write(payload)
-                }
+                writeEncryptedFile(file, payload)
 
                 Log.i("SECURE_0002", "Mitigation | Securely encrypted external file: ${file.absolutePath}")
                 withContext(Dispatchers.Main) { resultPath = file.absolutePath }
@@ -121,6 +110,19 @@ class Maswe0002SecureRepository @Inject constructor(
             }
         }
         return resultPath
+    }
+
+    private fun writeEncryptedFile(file: File, payload: ByteArray) {
+        val masterKey = MasterKey.Builder(context)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        val encryptedFile = EncryptedFile.Builder(
+            context,
+            file,
+            masterKey,
+            EncryptedFile.FileEncryptionScheme.AES256_GCM_HKDF_4KB
+        ).build()
+        encryptedFile.openFileOutput().use { it.write(payload) }
     }
 
     private suspend fun showError(msg: String) {

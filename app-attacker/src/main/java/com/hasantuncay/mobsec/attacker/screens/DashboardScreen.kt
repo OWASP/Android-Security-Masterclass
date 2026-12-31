@@ -55,9 +55,10 @@ data class AttackerCategory(
 @Composable
 fun DashboardScreen(
     onOpenExploitReceiver: () -> Unit,
-    onOpenPathTraversalExploit: () -> Unit,
     onOpenLogcatExploit: () -> Unit,
-    onOpenExternalStorageExploit: () -> Unit
+    onOpenExternalStorageExploit: () -> Unit,
+    onOpenApkInspection: (String) -> Unit,
+    onOpenBackupReview: () -> Unit
 ) {
     // 1. DYNAMIC DATA STRUCTURE (Groups exploits by MASVS Category)
     val categories = listOf(
@@ -79,8 +80,8 @@ fun DashboardScreen(
                     title = stringResource(id = R.string.exploit_title_v5_path),
                     description = stringResource(id = R.string.exploit_desc_v5_path),
                     cwe = stringResource(id = R.string.exploit_cwe_v5_path),
-                    status = stringResource(id = R.string.exploit_status_v5_path),
-                    onActivate = onOpenPathTraversalExploit
+                    status = stringResource(id = R.string.label_not_applicable),
+                    isActive = false
                 ),
                 AttackerExploit(
                     id = stringResource(id = R.string.exploit_id_maswe0002),
@@ -89,6 +90,41 @@ fun DashboardScreen(
                     cwe = stringResource(id = R.string.exploit_cwe_external_storage),
                     status = stringResource(id = R.string.exploit_status_external_storage),
                     onActivate = onOpenExternalStorageExploit
+                ),
+                AttackerExploit(
+                    id = "MASWE-0003",
+                    title = "Cryptographic key exposure checks",
+                    description = "Inspect installed lab APKs for masked key indicators. Private app data and privileged logs need separate checks.",
+                    cwe = "CWE-312",
+                    status = "APK CHECK AVAILABLE",
+                    isActive = true,
+                    onActivate = { onOpenApkInspection("MASWE-0003") }
+                ),
+                AttackerExploit(
+                    id = "MASWE-0004",
+                    title = "Hardcoded secret APK inspection",
+                    description = "Inspect an installed lab APK or a user-selected test APK for embedded secret patterns.",
+                    cwe = "CWE-798",
+                    status = "APK CHECK AVAILABLE",
+                    isActive = true,
+                    onActivate = { onOpenApkInspection("MASWE-0004") }
+                ),
+                AttackerExploit(
+                    id = stringResource(id = R.string.format_maswe0005_id, stringResource(id = R.string.exploit_id_sys_logs)),
+                    title = stringResource(id = R.string.exploit_title_logcat),
+                    description = stringResource(id = R.string.exploit_desc_logcat),
+                    cwe = stringResource(id = R.string.exploit_cwe_logcat),
+                    status = stringResource(id = R.string.exploit_status_logcat),
+                    onActivate = onOpenLogcatExploit
+                ),
+                AttackerExploit(
+                    id = "MASWE-0006",
+                    title = "Backup and device-transfer review",
+                    description = "Backup contents require a host or controlled device-transfer workflow; another app cannot read the system backup directly.",
+                    cwe = "CWE-200, CWE-312",
+                    status = "HOST / DEVICE REVIEW",
+                    isActive = true,
+                    onActivate = onOpenBackupReview
                 )
             )
         ),
@@ -115,20 +151,6 @@ fun DashboardScreen(
             title = stringResource(id = R.string.cat_masvs_auth),
             icon = Icons.Default.Security,
             exploits = emptyList()
-        ),
-        AttackerCategory(
-            title = stringResource(id = R.string.cat_masvs_platform),
-            icon = Icons.Default.Android,
-            exploits = listOf(
-                AttackerExploit(
-                    id = stringResource(id = R.string.format_maswe0005_id, stringResource(id = R.string.exploit_id_sys_logs)),
-                    title = stringResource(id = R.string.exploit_title_logcat),
-                    description = stringResource(id = R.string.exploit_desc_logcat),
-                    cwe = stringResource(id = R.string.exploit_cwe_logcat),
-                    status = stringResource(id = R.string.exploit_status_logcat),
-                    onActivate = onOpenLogcatExploit
-                )
-            )
         ),
         AttackerCategory(
             title = stringResource(id = R.string.cat_masvs_code),

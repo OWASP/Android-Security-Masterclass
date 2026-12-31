@@ -11,3 +11,7 @@ data class Maswe0001ExploitRoute(
 object Maswe0002ExploitRoute
 
 object Maswe0005ExploitRoute
+
+data class MasweApkInspectionRoute(val masweId: String)
+
+object Maswe0006ReviewRoute

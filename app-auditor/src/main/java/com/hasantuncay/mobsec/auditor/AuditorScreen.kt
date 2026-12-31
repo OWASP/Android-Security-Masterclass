@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource as str
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,6 +22,9 @@ import com.hasantuncay.mobsec.auditor.domain.summary
 import com.hasantuncay.mobsec.core.auditor.models.AnnotationEntry
 import com.hasantuncay.mobsec.core.auditor.data.StorageAuditorTrees
 import com.hasantuncay.mobsec.core.auditor.models.AuditRecord
+import com.hasantuncay.mobsec.common.models.DashboardRegistry
+import com.hasantuncay.mobsec.common.R as CommonR
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
@@ -35,16 +39,27 @@ internal fun Confirm(label: Int, explanation: Int, dismiss: () -> Unit, confirm:
 }
 
 @Composable
-fun AuditorApp(archive: ArchiveViewModel = viewModel()) {
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var section by rememberSaveable { mutableStateOf<String?>(null) }
-    val records = archive.records
+fun AuditorApp(archive: ArchiveViewModel = viewModel(), onAppearance: () -> Unit) {
+    val screenState by archive.uiState.collectAsState()
+    val records = screenState.records
+    val selected = screenState.activeAuditId
+    val section = screenState.activeTreeId
     val audit = records?.firstOrNull { it.id == selected }
     val tree = section?.let(StorageAuditorTrees::getTree)
+    val draft = archive.draft
+    LaunchedEffect(selected, section, draft) {
+        val active = audit
+        val activeTree = tree
+        val activeNode = if (active != null && activeTree != null) active.sessions[activeTree.id]?.path?.lastOrNull() ?: activeTree.startNode else null
+        if (active != null && activeTree != null && activeNode != null && (draft.note.isNotEmpty() || draft.attachment.isNotEmpty() || draft.severity.isNotEmpty())) {
+            delay(350)
+            archive.persistDraft(active, activeTree.id, activeNode, draft)
+        }
+    }
     val back = {
         if (!archive.busy) {
-            archive.draft = AnnotationEntry("")
-            if (section != null) section = null else selected = null
+            if (section != null) archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(selected, null))
+            else archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(null, null))
         }
     }
     LaunchedEffect(selected) { AuditSessionAggregator.clearSessions() }
@@ -56,7 +71,10 @@ fun AuditorApp(archive: ArchiveViewModel = viewModel()) {
                 tree != null -> labelId(tree.title)
                 audit != null -> R.string.dashboard
                 else -> R.string.archive
-            }), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 14.dp))
+            }), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+            if (audit == null) {
+                TextButton(onClick = onAppearance) { Text(str(R.string.appearance)) }
+            }
         }
         if (archive.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         when {
@@ -64,14 +82,19 @@ fun AuditorApp(archive: ArchiveViewModel = viewModel()) {
                 if (archive.busy) Text(str(R.string.loading))
                 else Button(onClick = archive::reload) { Text(str(R.string.retry)) }
             }
-            audit == null -> ArchiveList(records, archive) { selected = it; section = null }
-            tree == null -> Dashboard(audit, archive, back) { section = it }
+            audit == null -> ArchiveList(records, archive) { id ->
+                val savedTree = if (screenState.activeAuditId == id) screenState.activeTreeId else null
+                archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(id, savedTree))
+            }
+            tree == null -> Dashboard(audit, archive, back) { treeId ->
+                archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(audit.id, treeId))
+            }
             else -> key(audit.id, tree.id) { SectionScreen(audit, tree, archive, back) }
         }
     }
-    archive.message?.let {
-        AlertDialog(onDismissRequest = { archive.message = null }, text = { Text(str(it)) },
-            confirmButton = { TextButton(onClick = { archive.message = null }) { Text(str(R.string.close)) } })
+    screenState.error?.let {
+        AlertDialog(onDismissRequest = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError) }, text = { Text(str(it)) },
+            confirmButton = { TextButton(onClick = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError) }) { Text(str(R.string.close)) } })
     }
 }
 
@@ -118,6 +141,8 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, o
 private fun Dashboard(audit: AuditRecord, archive: ArchiveViewModel, back: () -> Unit, select: (String) -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var export by remember { mutableStateOf(false) }
+    var query by rememberSaveable(audit.id) { mutableStateOf("") }
+    var expanded by rememberSaveable(audit.id) { mutableIntStateOf(CommonR.string.masvs_storage) }
     val picker = rememberLauncherForActivityResult(CreateDocument("text/markdown")) { archive.export(it, true) }
     if (export) Confirm(R.string.export, R.string.export_note, { export = false }) {
         archive.prepareReport(audit)
@@ -127,6 +152,16 @@ private fun Dashboard(audit: AuditRecord, archive: ArchiveViewModel, back: () ->
         archive.delete(audit.id) { back() }
     }
     val trees = StorageAuditorTrees.allStorageTrees
+    val context = LocalContext.current
+    val normalizedQuery = query.trim().lowercase()
+    val categories = DashboardRegistry.categories.mapNotNull { category ->
+        val matching = category.items.filter { item ->
+            normalizedQuery.isEmpty() || item.meta.masweId.lowercase().contains(normalizedQuery) ||
+                context.getString(item.meta.titleRes).lowercase().contains(normalizedQuery) ||
+                context.getString(category.titleRes).lowercase().contains(normalizedQuery)
+        }
+        if (matching.isEmpty()) null else category to matching
+    }
     val (resolved, counts) = remember(audit) { audit.summary() }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item {
@@ -149,17 +184,64 @@ private fun Dashboard(audit: AuditRecord, archive: ArchiveViewModel, back: () ->
                 }
             }
         }
-        items(trees, key = { it.id }) { tree ->
-            val status = tree.status(audit.sessions[tree.id])
-            OutlinedCard(enabled = !archive.busy, onClick = { select(tree.id) }, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(tree.id.uppercase(), style = MaterialTheme.typography.labelMedium)
-                    Text(str(labelId(tree.title)), style = MaterialTheme.typography.titleMedium)
-                    Text(str(labelId(status)), color = when (status) {
-                        "fail" -> MaterialTheme.colorScheme.error
-                        "pending" -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> MaterialTheme.colorScheme.primary
-                    })
+        item {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it.take(100) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(str(R.string.search_topics)) },
+                placeholder = { Text(str(R.string.search_topics_hint)) },
+            )
+        }
+        if (categories.isEmpty()) {
+            item { Text(str(R.string.no_topics_found), Modifier.padding(vertical = 16.dp)) }
+        }
+        categories.forEach { (category, matchingItems) ->
+            val activeCount = category.items.count { StorageAuditorTrees.getTree(it.meta.masweId) != null }
+            val completedCount = category.items.count { item ->
+                val tree = StorageAuditorTrees.getTree(item.meta.masweId) ?: return@count false
+                tree.status(audit.sessions[tree.id]) in setOf("pass", "fail", "warning", "info")
+            }
+            item(key = "category-${category.titleRes}") {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { expanded = if (expanded == category.titleRes) 0 else category.titleRes },
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(str(category.titleRes), style = MaterialTheme.typography.titleMedium)
+                            Text(str(R.string.category_progress, completedCount, category.items.size, activeCount),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(if (expanded == category.titleRes || normalizedQuery.isNotEmpty()) "−" else "+",
+                            style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+            }
+            if (expanded == category.titleRes || normalizedQuery.isNotEmpty()) {
+                items(matchingItems, key = { "${category.titleRes}-${it.meta.masweId}" }) { item ->
+                    val tree = StorageAuditorTrees.getTree(item.meta.masweId)
+                    val status = tree?.status(audit.sessions[tree.id])
+                    OutlinedCard(
+                        enabled = !archive.busy && tree != null,
+                        onClick = { tree?.let { select(it.id) } },
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(item.meta.masweId, style = MaterialTheme.typography.labelMedium)
+                            Text(str(item.meta.titleRes), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                str(if (status == null) R.string.topic_not_enabled else labelId(status)),
+                                color = if (status == null) MaterialTheme.colorScheme.onSurfaceVariant else when (status) {
+                                    "fail" -> MaterialTheme.colorScheme.error
+                                    "pending" -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    else -> MaterialTheme.colorScheme.primary
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -15,9 +15,7 @@ class Maswe0004VulnerableRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     companion object {
-        // ❌ VULNERABILITY: Hardcoded Master Secret Key in source code (CWE-798)
-        private const val HARDCODED_PAYMENT_SECRET = "mock_secret_payment_key_sample_insecure_12345"
-        private const val HARDCODED_STAGING_ENDPOINT = "https://internal-dev-api.masterclass.security/v1/debug"
+        private const val SOURCE_FIXTURE_CLASS = "com.hasantuncay.mobsec.maswe0004.VulnerablePaymentFixture"
     }
 
     suspend fun executeVector(
@@ -26,22 +24,52 @@ class Maswe0004VulnerableRepository @Inject constructor(
     ): String? = withContext(Dispatchers.IO) {
         when (vector) {
             Maswe0004Vector.SOURCE_CODE -> {
-                Log.e("MASWE_0004", "Vector 1: Hardcoded payment secret exposed in compiled DEX: $HARDCODED_PAYMENT_SECRET")
-                "EXPOSED IN DEX: $HARDCODED_PAYMENT_SECRET (Extractable via jadx or apktool)"
+                val fixture = runCatching {
+                    Class.forName(SOURCE_FIXTURE_CLASS)
+                        .getDeclaredField("HARDCODED_PAYMENT_SECRET")
+                        .get(null) as String
+                }.getOrNull()
+                if (fixture == null) {
+                    "FIXTURE_NOT_PACKAGED: The vulnerable source-code fixture is absent from this app package."
+                } else {
+                    Log.e("MASWE_0004", "Vector 1: Synthetic hardcoded payment marker is present in app source and compiled DEX")
+                    "EXPOSED IN DEX: ${fixture.substringBefore("_sample_")} (synthetic training value; visible through static analysis)"
+                }
             }
             Maswe0004Vector.ASSETS_AND_RESOURCES -> {
-                val resourceKey = "res/values/strings.xml -> cloud_storage_api_key"
-                Log.e("MASWE_0004", "Vector 2: Plaintext secret stored in app XML resources: $resourceKey")
-                "EXPOSED IN RESOURCES: $resourceKey (No decompilation needed, readable in APK archive)"
+                val resourceId = context.resources.getIdentifier("maswe0004_resource_fixture", "raw", context.packageName)
+                if (resourceId == 0) {
+                    "FIXTURE_NOT_PACKAGED: The vulnerable resource fixture is absent from this app package."
+                } else {
+                    context.resources.openRawResource(resourceId).use { it.readBytes() }
+                    val path = "res/raw/maswe0004_resource_fixture.xml"
+                    Log.e("MASWE_0004", "Vector 2: Synthetic secret marker is present in packaged resource $path")
+                    "EXPOSED IN RESOURCE: $path (synthetic training marker; readable from the APK archive)"
+                }
             }
             Maswe0004Vector.THIRD_PARTY_LIBRARY -> {
-                val leakedSdkKey = "com.thirdparty.analytics.CoreConfig -> BACKDOOR_TEST_KEY_443"
-                Log.e("MASWE_0004", "Vector 3: Embedded test secret in bundled 3rd-party library: $leakedSdkKey")
-                "EXPOSED IN 3RD-PARTY SDK: $leakedSdkKey (Transitive dependency vulnerability)"
+                val marker = runCatching {
+                    Class.forName("com.thirdparty.analytics.CoreConfig")
+                        .getDeclaredField("BACKDOOR_TEST_KEY")
+                        .get(null) as String
+                }.getOrNull()
+                if (marker == null) {
+                    "FIXTURE_NOT_PACKAGED: The vulnerable SDK fixture is absent from this app package."
+                } else {
+                    Log.e("MASWE_0004", "Vector 3: Synthetic third-party SDK marker is present in compiled DEX")
+                    "EXPOSED IN LOCAL SDK SAMPLE: ${marker.substringBefore("_443")} (synthetic training value; not a published third-party credential)"
+                }
             }
             Maswe0004Vector.BUILD_LEFTOVERS -> {
-                Log.e("MASWE_0004", "Vector 4: Staging endpoint and test credentials bundled in release: $HARDCODED_STAGING_ENDPOINT")
-                "EXPOSED BUILD LEFTOVER: $HARDCODED_STAGING_ENDPOINT (Internal network surface exposed)"
+                val asset = runCatching {
+                    context.assets.open("maswe0004_build_leftover.properties").use { it.readBytes() }
+                }.getOrNull()
+                if (asset == null) {
+                    "FIXTURE_NOT_PACKAGED: The vulnerable build-leftover asset is absent from this app package."
+                } else {
+                    Log.e("MASWE_0004", "Vector 4: Synthetic staging build-leftover fixture is packaged")
+                    "EXPOSED BUILD LEFTOVER: assets/maswe0004_build_leftover.properties (synthetic training marker)"
+                }
             }
         }
     }

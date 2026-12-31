@@ -6,14 +6,29 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hasantuncay.mobsec.auditor.domain.AuditReport
+import com.hasantuncay.mobsec.auditor.contract.AuditArchiveState
+import com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent
+import com.hasantuncay.mobsec.auditor.contract.AuditArchiveEffect
 import com.hasantuncay.mobsec.core.auditor.models.*
 import kotlinx.coroutines.*
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 
 class ArchiveViewModel(application: Application) : AndroidViewModel(application) {
+    private val navigation = application.getSharedPreferences("audit_navigation", Application.MODE_PRIVATE)
+    private val _state = MutableStateFlow(AuditArchiveState(
+        activeAuditId = navigation.getString("audit_id", null),
+        activeTreeId = navigation.getString("tree_id", null),
+    ))
+    val uiState = _state.asStateFlow()
+    private val effectChannel = Channel<AuditArchiveEffect>(Channel.BUFFERED)
+    val effect = effectChannel.receiveAsFlow()
     private val store = AuditStore(application)
     private val resolver = application.contentResolver
     var records by mutableStateOf<List<AuditRecord>?>(null)
@@ -21,27 +36,90 @@ class ArchiveViewModel(application: Application) : AndroidViewModel(application)
     var busy by mutableStateOf(false)
         private set
     var message by mutableStateOf<Int?>(null)
-    var draft by mutableStateOf(AnnotationEntry(""))
+    var draft: AnnotationEntry
+        get() = _state.value.draft
+        set(value) { processIntent(AuditArchiveIntent.DraftChanged(value)) }
     private var output: (() -> ByteArray)? = null
+    private data class DraftKey(val auditId: String, val treeId: String, val nodeId: String)
+    private var pendingDrafts = mutableMapOf<DraftKey, AnnotationEntry>()
+    private var draftWriteQueued = false
+    fun processIntent(intent: AuditArchiveIntent) {
+        when (intent) {
+            AuditArchiveIntent.Reload -> reload()
+            is AuditArchiveIntent.DraftChanged -> _state.value = _state.value.copy(draft = intent.entry)
+            is AuditArchiveIntent.PersistDraft -> {
+                val record = records?.firstOrNull { it.id == intent.auditId } ?: return
+                persistDraft(record, intent.treeId, intent.nodeId, intent.entry)
+            }
+            is AuditArchiveIntent.SetActiveLocation -> {
+                navigation.edit().putString("audit_id", intent.auditId).putString("tree_id", intent.treeId).apply()
+                val activeAudit = records?.firstOrNull { it.id == intent.auditId }
+                val activeSession = intent.treeId?.let { activeAudit?.sessions?.get(it) }
+                val activeNode = activeSession?.path?.lastOrNull()
+                val restoredDraft = if (activeNode == null) AnnotationEntry("") else activeSession.annotations[activeNode] ?: AnnotationEntry("")
+                _state.value = _state.value.copy(
+                    activeAuditId = intent.auditId,
+                    activeTreeId = intent.treeId,
+                    draft = restoredDraft,
+                )
+            }
+            AuditArchiveIntent.ClearError -> { message = null; _state.value = _state.value.copy(error = null) }
+        }
+    }
+    fun persistDraft(audit: AuditRecord, treeId: String, nodeId: String, entry: AnnotationEntry) {
+        pendingDrafts[DraftKey(audit.id, treeId, nodeId)] = entry
+        if (busy || draftWriteQueued) return
+        draftWriteQueued = true
+        viewModelScope.launch {
+            delay(350)
+            draftWriteQueued = false
+            flushDrafts()
+        }
+    }
+
+    private fun flushDrafts() {
+        if (busy || pendingDrafts.isEmpty() || records == null) return
+        val changes = pendingDrafts.toMap()
+        pendingDrafts.clear()
+        val next = requireNotNull(records).map { audit ->
+            val sessions = audit.sessions.toMutableMap()
+            changes.forEach { (key, entry) ->
+                if (key.auditId == audit.id) {
+                    val previous = sessions[key.treeId]
+                    val annotations = previous?.annotations.orEmpty() + (key.nodeId to entry)
+                    sessions[key.treeId] = StoredSession(previous?.path ?: listOf(key.nodeId), System.currentTimeMillis(), annotations)
+                }
+            }
+            if (sessions == audit.sessions) audit else audit.copy(sessions = sessions)
+        }
+        persist(next) { if (pendingDrafts.isNotEmpty()) flushDrafts() }
+    }
 
     init { reload() }
+
+    private fun publish() { _state.value = _state.value.copy(records = records, busy = busy, error = message) }
 
     private fun <T> runIO(error: Int, work: () -> T, done: (T) -> Unit) {
         if (busy) return
         busy = true
+        publish()
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) { work() }
                 busy = false
                 done(result)
+                publish()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: ArchiveFull) {
                 message = R.string.evidence_error
+                publish()
             } catch (_: Exception) {
                 message = error
+                publish()
             } finally {
                 busy = false
+                publish()
             }
         }
     }
@@ -52,6 +130,7 @@ class ArchiveViewModel(application: Application) : AndroidViewModel(application)
         runIO(R.string.save_error, { store.write(next) }) {
             records = next
             done()
+            publish()
         }
     }
 

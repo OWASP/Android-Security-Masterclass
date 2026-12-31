@@ -155,4 +155,9 @@
     <string name="record_metadata">%1$s · %2$s</string>
     <string name="question_label">K%1$d · %2$s</string>
     <string name="hash_label">SHA-256 · %1$s</string>
+    <string name="search_topics">MASWE konularını ara</string>
+    <string name="search_topics_hint">Kod, konu veya alan adına göre ara</string>
+    <string name="no_topics_found">Bu aramayla eşleşen konu yok.</string>
+    <string name="category_progress">%2$d konunun %1$d tanesi incelendi · Bu modülde %3$d konu etkin</string>
+    <string name="topic_not_enabled">Kontrol listesi henüz bu modülde yok</string>
 </resources>

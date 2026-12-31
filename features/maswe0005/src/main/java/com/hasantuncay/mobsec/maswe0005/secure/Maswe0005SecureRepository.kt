@@ -38,7 +38,7 @@ import kotlin.concurrent.thread
  * 2. Data Class Sanitization: Redacting `toString()` outputs in the domain layer as a defense-in-depth for logging.
  * 3. Network Redaction: Intercepting and masking HTTP Authorization headers.
  * 4. Data Masking & Jetpack Security: Encrypting local diagnostic files while strictly dropping CVV/PIN.
- * 5. Telemetry Sanitization: Hashing PII (SHA-256) before sending data to 3rd-party SDKs (e.g., Crashlytics).
+ * 5. Telemetry Sanitization: Prepare a pseudonymous sample; this demo sends no third-party request.
  * 6. WebView JS Filtering: Blocking JavaScript `console.log` from leaking Session Cookies to Logcat.
  */
 import javax.inject.Inject
@@ -86,17 +86,17 @@ class Maswe0005SecureRepository @Inject constructor(
         // ==========================================
         // DEMONSTRATION 1: The 3 Logging Models
         // ==========================================
-        
+
         // MODEL A: Unsafe Logging (Bypasses ErrorProne, Leaks Memory in Heap)
         // DANGER: The string is concatenated before the method call.
         SecureLog.dUnsafe("SecureSystem", "UNSAFE LOG - Key Length: " + appData.systemContext.masterCryptoKeyAesGcm.length)
-        
+
         // MODEL B: Strict Logging (Maximum Security, Enforced by ErrorProne)
         // PASS: The string is a compile-time constant.
         SecureLog.dStrict("SecureSystem", "STRICT LOG - System Check Completed Successfully.")
-        // FAIL (Uncomment to see ErrorProne Compile Error in IDE): 
+        // FAIL (Uncomment to see ErrorProne Compile Error in IDE):
         // SecureLog.dStrict("SecureSystem", "STRICT LOG - Key: " + appData.systemContext.masterCryptoKeyAesGcm)
-        
+
         // MODEL C: Hybrid Parameterized Logging (Recommended)
         // PASS: The template is constant, dynamic data is passed via vararg. Prevents Heap allocation.
         SecureLog.d("SecureSystem", "HYBRID LOG - Master Key is present (Length: %d)", appData.systemContext.masterCryptoKeyAesGcm.length)
@@ -104,10 +104,10 @@ class Maswe0005SecureRepository @Inject constructor(
         // ==========================================
         // DEMONSTRATION 2: Data Class Sanitization
         // ==========================================
-        // Even if a developer accidentally logs the whole object via vararg, our overridden `toString()` 
+        // Even if a developer accidentally logs the whole object via vararg, our overridden `toString()`
         // in `SystemData` will safely output "[REDACTED_SYSTEM_DATA]".
         SecureLog.d("SecureSystem", "Object Dump Protection Test: %s", appData.systemContext.toString())
-        
+
         // ==========================================
         // DEMONSTRATION 3: Memory Scrubbing (CWE-226)
         // ==========================================
@@ -115,7 +115,7 @@ class Maswe0005SecureRepository @Inject constructor(
         // We wipe it with zeros instantly, rather than waiting for the Garbage Collector.
         appData.userContext.scrubPassword()
         SecureLog.dStrict("SecureSystem", "Memory Scrubbing Executed: Plaintext password wiped from RAM.")
-        
+
         // ==========================================
         // DEMONSTRATION 4: Incident Response (Kill Switch)
         // ==========================================
@@ -127,15 +127,14 @@ class Maswe0005SecureRepository @Inject constructor(
 
     /**
      * VECTOR 2: NETWORK INTERCEPTORS
-     * WHY IT'S DANGEROUS: `HttpLoggingInterceptor` (Level.BODY or HEADERS) prints OAuth Tokens and 
+     * WHY IT'S DANGEROUS: `HttpLoggingInterceptor` (Level.BODY or HEADERS) prints OAuth Tokens and
      * CSRF tokens to Logcat. If a 3rd party app has `READ_LOGS`, it can hijack the user's session.
      */
     private fun secureNetworkLeak(appData: MasterclassData) {
         // HOW WE FIX IT:
         // 1. Force Logging Level to NONE in Production builds.
-        val level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.NONE else HttpLoggingInterceptor.Level.NONE
-        val loggingInterceptor = HttpLoggingInterceptor().apply { this.level = level }
-        
+        val loggingInterceptor = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE }
+
         // 2. The Redacting Interceptor (Defense-in-Depth)
         // Even in DEBUG mode, we manually strip sensitive headers before they hit the logging engine.
         val redactingInterceptor = Interceptor { chain ->
@@ -153,7 +152,7 @@ class Maswe0005SecureRepository @Inject constructor(
             .addInterceptor(redactingInterceptor)
             .addInterceptor(loggingInterceptor)
             .build()
-            
+
         val token = appData.networkSession.oAuth2BearerToken
         val endpoint = appData.systemContext.backendGraphqlEndpoint
         val request = Request.Builder()
@@ -161,7 +160,7 @@ class Maswe0005SecureRepository @Inject constructor(
             .header("Authorization", "Bearer $token")
             .header("X-CSRF-Token", appData.networkSession.csrfToken)
             .build()
-            
+
         client.newCall(request).enqueue(object : okhttp3.Callback {
             override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
                 SecureLog.e("SecureNetwork", "Network request failed securely without dumping headers.")
@@ -174,7 +173,7 @@ class Maswe0005SecureRepository @Inject constructor(
 
     /**
      * VECTOR 3: LOCAL FILE DUMPING (Diagnostics)
-     * WHY IT'S DANGEROUS: Writing diagnostic data to plaintext files (`filesDir` or `sdcard`) 
+     * WHY IT'S DANGEROUS: Writing diagnostic data to plaintext files (`filesDir` or `sdcard`)
      * exposes it to malware with `READ_EXTERNAL_STORAGE` or root access.
      */
     private fun secureLocalFileLeak(appData: MasterclassData) {
@@ -186,7 +185,7 @@ class Maswe0005SecureRepository @Inject constructor(
                 .build()
 
             val file = File(context.filesDir, "secure_app_debug.log")
-            if (file.exists()) file.delete() 
+            if (file.exists()) file.delete()
 
             // EncryptedFile handles Chunking and AES-GCM Authentication transparently.
             val encryptedFile = EncryptedFile.Builder(
@@ -203,7 +202,7 @@ class Maswe0005SecureRepository @Inject constructor(
                 // CRITICAL RULE: CVV and PIN must NEVER be stored anywhere, even if encrypted.
                 val pan = appData.pciDss.cardholderData.primaryAccountNumber
                 val maskedPan = DataMaskingUtils.maskPan(pan)
-                
+
                 val logLine = "[ERROR] [$timestamp] [$threadName] Secure Diagnostic Dump -> " +
                               "PAN: $maskedPan, CVV: [DROPPED BY POLICY]\n"
                 stream.write(logLine.toByteArray())
@@ -228,12 +227,12 @@ class Maswe0005SecureRepository @Inject constructor(
         // To properly anonymize PII for external SDKs without a true Token Vault, we must use a
         // Key Derivation Function (KDF) like PBKDF2. This introduces "computational cost",
         // making brute-force mathematically unfeasible.
-        
+
         val emailArray = appData.gdprPii.directIdentifiers.personalEmail.getDataToMask()
         // The salt should ideally be randomly generated per user and stored securely.
         // For demonstration, we use the device-specific SSAID as a static salt.
         val salt = appData.deviceTelemetry.androidSsaid
-        
+
         // Use PBKDF2 with 10,000+ iterations instead of a single-pass SHA-256
         val anonymizedId = DataMaskingUtils.generatePbkdf2Hash(emailArray, salt)
 
@@ -250,15 +249,10 @@ class Maswe0005SecureRepository @Inject constructor(
         //   and the original data. Tokenization is required for PCI-DSS (payments), while
         //   costly hashing (KDF) is often used for GDPR (analytics anonymization).
 
-        val safePayload = """
-            {
-              "event": "App_Crash",
-              "user_anon_id": "$anonymizedId",
-              "has_drafts": ${appData.userContext.draftMessagesDb.isNotEmpty()}
-            }
-        """.trimIndent()
-
-        SecureLog.i("SecureSDK", "Sending cryptographically anonymized payload to Analytics SDK: \n%s", safePayload)
+        // Keep the pseudonymous sample local; do not print it or send it to an external service.
+        if (anonymizedId.isNotEmpty()) {
+            SecureLog.i("SecureSDK", "Pseudonymization sample prepared; no external SDK request was sent")
+        }
     }
 
     /**
@@ -271,38 +265,38 @@ class Maswe0005SecureRepository @Inject constructor(
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             val webView = WebView(context)
             webView.settings.javaScriptEnabled = true
-            
+
             // HOW WE FIX IT: Keyword Filtering in the Native Bridge
             webView.webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
                     val msg = consoleMessage.message().uppercase()
-                    
+
                     // ==========================================
                     // EDUCATIONAL: WHITELIST vs BLACKLIST (Positive vs Negative Security Model)
                     // ==========================================
                     // ❌ BLACKLIST (Negative Security): Blocking known bad terms (e.g., "cookie", "token").
                     // Flaw: Attackers can easily bypass this using obfuscation or new variable names (e.g., "c00kie", "SessionID").
-                    // 
+                    //
                     // ✅ WHITELIST (Positive Security): Allowing ONLY known good patterns.
                     // Advantage: Default Deny. Anything that doesn't strictly match the allowed pattern is dropped.
                     // This is the fundamental principle of Zero Trust and Defense-in-Depth.
-                    
+
                     // Implementation: We only allow logs that explicitly start with known safe prefixes.
-                    val safeWhitelistRegex = Regex("^(UI_STATE|ANALYTICS_EVENT):.*")
-                    
+                    val safeWhitelistRegex = Regex("^UI_STATE: RENDERED SUCCESSFULLY$")
+
                     // Default Deny mechanism
                     if (!safeWhitelistRegex.matches(msg)) {
                         SecureLog.w("SecureWebView", "Blocked unknown WebView console message (Not in Whitelist).")
                         return true // Returning true tells the system "I handled this, do not print it."
                     }
-                    
+
                     if (BuildConfig.DEBUG) {
-                        SecureLog.d("SecureWebView", "JS Console: %s", consoleMessage.message())
+                        SecureLog.dStrict("SecureWebView", "Allowed fixed UI_STATE console marker")
                     }
                     return true
                 }
             }
-            
+
             val cookie = appData.networkSession.webViewSessionCookie
             val refreshToken = appData.networkSession.oAuth2RefreshToken
             val html = """
@@ -312,7 +306,7 @@ class Maswe0005SecureRepository @Inject constructor(
                     console.log("DEBUG: Restoring session with Cookie: $cookie");
                     console.log("DEBUG: Auth Refresh Token: $refreshToken");
                     // This innocent log will pass through the filter.
-                    console.log("UI_STATE: Rendered Successfully");
+                    console.log("UI_STATE: RENDERED SUCCESSFULLY");
                 </script>
                 </body></html>
             """.trimIndent()
@@ -320,4 +314,4 @@ class Maswe0005SecureRepository @Inject constructor(
         }
     }
 }
- 
+
