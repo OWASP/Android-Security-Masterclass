@@ -653,6 +653,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
     private fun runExport(pending: PendingExport) {
         val report = pending.report
         val error = if (report) R.string.export_failure else R.string.file_error
+        processIntent(AuditArchiveIntent.ShowNotice(null))
         runIO(error, {
             val bytes = pending.content.invoke()
             requireNotNull(openOutputStream(pending.uri, "wt")).use { it.write(bytes) }

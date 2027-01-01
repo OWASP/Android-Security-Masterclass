@@ -462,29 +462,53 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
             archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
             if (canRetryExport) archive.discardPendingExport()
         }
-        AlertDialog(
-            onDismissRequest = closeError,
-            text = { Text(str(error)) },
-            confirmButton = if (canRetryExport) {
-                {
-                    TextButton(enabled = !archive.busy, onClick = {
+        if (canRetryExport) {
+            val reportError = error == R.string.export_failure
+            AuditPrompt(
+                onDismissRequest = closeError,
+                title = { DialogHeading(str(if (reportError) R.string.export else R.string.save_file)) },
+                icon = Icons.Outlined.FileDownload,
+                text = {
+                    if (reportError) {
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(str(R.string.audit_markdown), style = MaterialTheme.typography.titleSmall)
+                                Text("MASVS-STORAGE · .md", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        audit?.let { current ->
+                            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(12.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(current.target, style = MaterialTheme.typography.titleSmall)
+                                    Text(current.reviewer, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                    Text(str(if (reportError && audit != null && screenState.answerDrafts.any { it.auditId == audit.id })
+                        R.string.export_note_with_drafts else if (reportError) R.string.export_note else R.string.file_warning))
+                    AuditFailure(error)
+                },
+                confirmButton = {
+                    Button(enabled = !archive.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), onClick = {
                         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
                         archive.retryExport()
-                    }) { Text(str(R.string.retry)) }
-                }
-            } else {
-                {
+                    }) { Text(str(R.string.retry_save)) }
+                },
+                dismissButton = { TextButton(onClick = closeError, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) } },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = closeError,
+                text = { Text(str(error)) },
+                confirmButton = {
                     TextButton(onClick = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError) }) {
                         Text(str(R.string.close))
                     }
-                }
-            },
-            dismissButton = {
-                if (canRetryExport) {
-                    TextButton(onClick = closeError) { Text(str(R.string.close)) }
-                }
-            },
-        )
+                },
+            )
+        }
     }
     if (screenState.recoveryNotice && screenState.error == null) {
         AlertDialog(

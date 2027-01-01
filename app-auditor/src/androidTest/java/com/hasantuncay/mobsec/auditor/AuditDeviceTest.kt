@@ -1217,9 +1217,14 @@ class AuditDeviceTest {
         archive.prepareReport(saved)
         archive.export(Uri.parse("content://missing-report-provider/document/1"), report = true)
         compose.waitUntil(15000) { !archive.busy && archive.uiState.value.error == R.string.export_failure }
-        compose.onNodeWithText(label(R.string.retry)).assertExists()
+        compose.onNodeWithText(label(R.string.retry_save)).assertExists()
+        compose.onNodeWithText(label(R.string.audit_markdown)).assertExists()
+        compose.onNodeWithText(label(R.string.export_cancelled)).assertDoesNotExist()
         captureDialogContent("S68-report-write-error.png")
-        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
+        click(R.string.retry_save)
+        compose.waitUntil(15000) { !archive.busy && archive.uiState.value.error == R.string.export_failure }
+        click(R.string.cancel)
+        assertNull(archive.uiState.value.error)
 
         val draftText = "DRAFT-ONLY-SENTINEL"
         archive.persistDraft(saved, "maswe-0001", "q1", AnnotationEntry(draftText))
@@ -1766,11 +1771,15 @@ class AuditDeviceTest {
         archive.export(Uri.parse("content://missing-copy-provider/document/1"), report = false)
         compose.waitUntil(15000) { !archive.busy && archive.uiState.value.error == R.string.file_error }
         compose.onNodeWithText(label(R.string.file_error)).assertExists()
-        compose.onNodeWithText(label(R.string.retry)).assertExists()
+        compose.onNodeWithText(label(R.string.retry_save)).assertExists()
+        compose.onNodeWithText(label(R.string.file_warning)).assertExists()
         assertEquals(savedEntry.attachment, AuditStore(compose.activity).read().single { it.target == target }
             .sessions.getValue("maswe-0001").annotations.getValue("q2").attachment)
         captureDialogContent("S64-evidence-copy-error.png")
-        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
+        click(R.string.retry_save)
+        compose.waitUntil(15000) { !archive.busy && archive.uiState.value.error == R.string.file_error }
+        click(R.string.cancel)
+        assertNull(archive.uiState.value.error)
         val copiedFile = File(compose.activity.cacheDir, "${UUID.randomUUID()}.bin")
         archive.prepareAttachment(savedEntry)
         archive.export(Uri.fromFile(copiedFile), report = false)
