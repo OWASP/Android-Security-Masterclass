@@ -66,6 +66,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         val migrationWarning: Boolean,
     )
     private var pendingDrafts = mutableMapOf<DraftKey, DraftValue>()
+    private val incompatibleDrafts = mutableMapOf<DraftKey, DraftValue>()
     private var pendingLocation: AuditArchiveIntent.SetActiveLocation? = null
     private var draftWriteQueued = false
     private var draftWriteInFlight = false
@@ -319,7 +320,9 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         }
         draftWriteInFlight = true
         val revision = draftRevision
-        val snapshot = pendingDrafts.map { (key, value) -> StoredAnswerDraft(key.auditId, key.treeId, key.nodeId, value.entry, value.choiceText) }
+        val snapshot = (incompatibleDrafts + pendingDrafts).map { (key, value) ->
+            StoredAnswerDraft(key.auditId, key.treeId, key.nodeId, value.entry, value.choiceText)
+        }
         viewModelScope.launch {
             val saved = runCatching { withContext(Dispatchers.IO) { store.writeAnswerDrafts(snapshot) } }.isSuccess
             draftWriteInFlight = false
@@ -367,6 +370,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         error: Int? = _state.value.error,
         inlineError: Boolean = _state.value.inlineError,
         recoveryNotice: Boolean = _state.value.recoveryNotice,
+        incompatibleTopics: Map<String, Set<String>> = _state.value.incompatibleTopics,
         draftWriteFailed: Boolean = _state.value.draftWriteFailed,
         answerDraftWritePending: Boolean = _state.value.answerDraftWritePending,
         createDraftWriteFailed: Boolean = _state.value.createDraftWriteFailed,
@@ -383,7 +387,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         createDrafts: List<AuditCreateDraft> = _state.value.createDrafts,
     ) {
         _state.value = _state.value.copy(records = records, busy = busy, progressMessage = progressMessage,
-            error = error, inlineError = inlineError, recoveryNotice = recoveryNotice,
+            error = error, inlineError = inlineError, recoveryNotice = recoveryNotice, incompatibleTopics = incompatibleTopics,
             draftWriteFailed = draftWriteFailed, createDraftWriteFailed = createDraftWriteFailed,
             answerDraftWritePending = answerDraftWritePending,
             createDraftWritePending = createDraftWritePending,
@@ -465,6 +469,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         val createDrafts = loaded.createDrafts
         val storedDraftResult = loaded.answerDrafts
         pendingDrafts.clear()
+        incompatibleDrafts.clear()
         val validAuditIds = archiveRead.records.map { it.id }.toSet()
         val storedDrafts = storedDraftResult.getOrNull().orEmpty()
         storedDrafts.forEach { item ->
@@ -478,11 +483,15 @@ class ArchiveViewModel @JvmOverloads internal constructor(
             } else null
             val committedEntry = session?.annotations?.get(item.nodeId)
             val isStaleCommittedDraft = committedChoice != null && committedChoice == item.choiceText && committedEntry == item.entry
-            if (item.auditId in validAuditIds && tree != null && item.nodeId in tree.nodes && !isStaleCommittedDraft) {
-                pendingDrafts[DraftKey(item.auditId, item.treeId, item.nodeId)] = DraftValue(item.entry, item.choiceText)
+            val key = DraftKey(item.auditId, item.treeId, item.nodeId)
+            val invalidTopic = archiveRead.incompatibleTopics[item.auditId]?.contains(item.treeId) == true
+            if (item.auditId in validAuditIds && (invalidTopic || tree == null || item.nodeId !in tree.nodes)) {
+                incompatibleDrafts[key] = DraftValue(item.entry, item.choiceText)
+            } else if (item.auditId in validAuditIds && !isStaleCommittedDraft) {
+                pendingDrafts[key] = DraftValue(item.entry, item.choiceText)
             }
         }
-        val droppedDrafts = storedDrafts.size != pendingDrafts.size
+        val droppedDrafts = storedDrafts.size != pendingDrafts.size + incompatibleDrafts.size
         val activeAudit = archiveRead.records.firstOrNull { record -> record.id == _state.value.activeAuditId }
         val storedTreeId = _state.value.activeTreeId
         if (activeAudit == null && _state.value.activeAuditId != null) {
@@ -499,7 +508,8 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         } else null
         publish(
             records = archiveRead.records,
-            recoveryNotice = archiveRead.discardedSessionCount > 0 || storedDraftResult.isFailure || droppedDrafts || loaded.migrationWarning,
+            recoveryNotice = archiveRead.discardedSessionCount > 0 || incompatibleDrafts.isNotEmpty() || storedDraftResult.isFailure || droppedDrafts || loaded.migrationWarning,
+            incompatibleTopics = archiveRead.incompatibleTopics,
             draft = activeDraft ?: AnnotationEntry(""),
             draftNodeId = activeNode,
             draftChoiceText = activeNode?.let { nodeId -> activeAudit?.id?.let { id -> _state.value.activeTreeId?.let { treeId -> pendingDrafts[DraftKey(id, treeId, nodeId)]?.choiceText } } },
@@ -565,7 +575,9 @@ class ArchiveViewModel @JvmOverloads internal constructor(
 
     fun delete(id: String, done: () -> Unit) =
         persist(requireNotNull(records).filterNot { it.id == id }, {
-            val removed = pendingDrafts.keys.removeAll { it.auditId == id }
+            val removedPending = pendingDrafts.keys.removeAll { it.auditId == id }
+            val removedIncompatible = incompatibleDrafts.keys.removeAll { it.auditId == id }
+            val removed = removedPending || removedIncompatible
             if (removed) {
                 draftRevision++
                 draftStoreDirty = true

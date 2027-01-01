@@ -33,7 +33,11 @@ internal data class StoredAnswerDraft(
     val choiceText: String? = null,
 )
 
-internal data class ArchiveReadResult(val records: List<AuditRecord>, val discardedSessionCount: Int)
+internal data class ArchiveReadResult(
+    val records: List<AuditRecord>,
+    val discardedSessionCount: Int,
+    val incompatibleTopics: Map<String, Set<String>> = emptyMap(),
+)
 
 internal class AuditStore(context: Context) {
     internal var beforeArchiveRead: (() -> Unit)? = null
@@ -75,6 +79,7 @@ internal class AuditStore(context: Context) {
     fun readRecovering(): ArchiveReadResult {
         val bytes = readEncryptedArchive() ?: return ArchiveReadResult(emptyList(), 0)
         var discarded = 0
+        val incompatible = mutableMapOf<String, Set<String>>()
         val recovered = decodeRecords(bytes).map { audit ->
             val sessions = audit.sessions.filter { (id, session) ->
                 val tree = StorageAuditorTrees.getTree(id)
@@ -82,13 +87,15 @@ internal class AuditStore(context: Context) {
                 if (!valid) discarded++
                 valid
             }
+            val rejected = audit.sessions.keys - sessions.keys
+            if (rejected.isNotEmpty()) incompatible[audit.id] = rejected
             if (sessions == audit.sessions) audit else audit.copy(sessions = sessions)
         }
-        return ArchiveReadResult(recovered, discarded)
+        return ArchiveReadResult(recovered, discarded, incompatible)
     }
 
-    private fun readEncryptedArchive(): ByteArray? {
-        beforeArchiveRead?.invoke()
+    private fun readEncryptedArchive(notifyRead: Boolean = true): ByteArray? {
+        if (notifyRead) beforeArchiveRead?.invoke()
         if (!file.baseFile.exists()) return null
         val bytes = file.readFully()
         require(bytes.size >= 32 && bytes.copyOfRange(0, 4).contentEquals(header))
@@ -104,7 +111,20 @@ internal class AuditStore(context: Context) {
 
     fun write(records: List<AuditRecord>) {
         beforeArchiveWrite?.invoke()
-        val bytes = Json.encodeToString(records).toByteArray()
+        val existing = readEncryptedArchive(notifyRead = false)?.let(::decodeRecords).orEmpty().associateBy { it.id }
+        val preserved = records.map { audit ->
+            val invalid = existing[audit.id]?.sessions.orEmpty().filter { (id, session) ->
+                val tree = StorageAuditorTrees.getTree(id)
+                tree == null || runCatching { session.answers(tree) }.isFailure
+            }
+            invalid.forEach { (id, oldSession) ->
+                require(audit.sessions[id] == null || audit.sessions[id] == oldSession) {
+                    "Cannot overwrite an incompatible saved topic"
+                }
+            }
+            if (invalid.isEmpty()) audit else audit.copy(sessions = invalid + audit.sessions)
+        }
+        val bytes = Json.encodeToString(preserved).toByteArray()
         if (bytes.size > 8 * 1024 * 1024) throw ArchiveFull()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key(!file.baseFile.exists()))
@@ -172,10 +192,25 @@ internal class AuditStore(context: Context) {
 
     fun writeAnswerDrafts(drafts: List<StoredAnswerDraft>) = synchronized(answerDraftFileLock) {
         beforeAnswerDraftWrite?.invoke()
+        val records = readEncryptedArchive(notifyRead = false)?.let(::decodeRecords).orEmpty().associateBy { it.id }
+        val protectedDrafts = readAnswerDrafts().filter { draft ->
+            val record = records[draft.auditId] ?: return@filter false
+            val tree = StorageAuditorTrees.getTree(draft.treeId)
+            val session = record.sessions[draft.treeId]
+            tree == null || draft.nodeId !in tree.nodes ||
+                (session != null && runCatching { session.answers(tree) }.isFailure)
+        }
+        val nextByKey = drafts.associateBy { Triple(it.auditId, it.treeId, it.nodeId) }
+        protectedDrafts.forEach { draft ->
+            val replacement = nextByKey[Triple(draft.auditId, draft.treeId, draft.nodeId)]
+            require(replacement == null || replacement == draft) { "Cannot overwrite an incompatible saved draft" }
+        }
+        val protectedByKey = protectedDrafts.associateBy { Triple(it.auditId, it.treeId, it.nodeId) }
+        val preserved = (protectedByKey + nextByKey).values.toList()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key(true, answerDraftAlias))
         cipher.updateAAD(answerDraftHeader)
-        val plain = Json.encodeToString(drafts).toByteArray()
+        val plain = Json.encodeToString(preserved).toByteArray()
         if (plain.size > 8 * 1024 * 1024) throw ArchiveFull()
         val encrypted = cipher.doFinal(plain)
         val output = answerDraftFile.startWrite()

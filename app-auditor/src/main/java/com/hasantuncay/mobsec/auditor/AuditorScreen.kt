@@ -204,6 +204,8 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
     }
     val audit = records?.firstOrNull { it.id == selected }
     val tree = section?.let(StorageAuditorTrees::getTree)
+    val incompatibleTopic = selected != null && section != null &&
+        screenState.incompatibleTopics[selected]?.contains(section) == true
     val moreActionsDescription = str(R.string.more_actions)
     val backDescription = str(R.string.back)
     val draft = archive.draft
@@ -250,7 +252,10 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
     }
     val performBack = {
         if (!archive.busy) {
-            if (section != null) archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(selected, null))
+            if (section != null) {
+                if (incompatibleTopic) archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearRecoveryNotice)
+                archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(selected, null))
+            }
             else if (screenState.activeCategoryId != null) archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveCategory(null))
             else if (screenState.searchOpen) archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetSearchOpen(false))
             else archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(null, null))
@@ -423,6 +428,18 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                     val savedTree = if (screenState.activeAuditId == id) screenState.activeTreeId else null
                     archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(id, savedTree))
                 }
+                tree != null && incompatibleTopic -> {
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Text(tree.id.uppercase(Locale.ROOT), color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleMedium)
+                        Text(str(labelId(tree.title)), style = MaterialTheme.typography.headlineSmall)
+                        AuditFailure(R.string.incompatible_topic)
+                        Button(onClick = back, enabled = !archive.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(str(R.string.back_to_topics))
+                        }
+                    }
+                }
                 tree == null && activeCategory != null -> CategoryTopics(audit, activeCategory, archive, categoryListState) { treeId ->
                     archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(audit.id, treeId))
                 }
@@ -510,7 +527,7 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
             )
         }
     }
-    if (screenState.recoveryNotice && screenState.error == null) {
+    if (screenState.recoveryNotice && screenState.error == null && !incompatibleTopic) {
         AlertDialog(
             onDismissRequest = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearRecoveryNotice) },
             text = { Text(str(R.string.recovery_notice)) },

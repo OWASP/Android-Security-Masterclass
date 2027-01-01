@@ -1541,19 +1541,47 @@ class AuditDeviceTest {
             sessions = mapOf("maswe-0001" to StoredSession(path = listOf("removed-node"), updatedAt = System.currentTimeMillis())),
         )
         AuditStore(compose.activity).write(listOf(record))
+        val incompatibleDraft = StoredAnswerDraft(id, "maswe-0001", "removed-node", AnnotationEntry("Keep this draft"))
+        AuditStore(compose.activity).writeAnswerDrafts(listOf(incompatibleDraft))
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(id, "maswe-0001"))
         archive.reload()
         compose.waitUntil(15000) { !archive.busy && archive.records?.any { it.id == id } == true }
-        compose.onNodeWithText(label(R.string.recovery_notice)).assertExists()
+        waitFor(label(R.string.incompatible_topic))
         val recovered = archive.records!!.single { it.id == id }
         assertTrue(recovered.sessions.isEmpty())
-        captureDialogContent("S32-incompatible-saved-topic.png")
-        click(R.string.close)
+        archive.updateDetails(recovered, "Updated compatibility review", "Reviewer") { }
+        compose.waitUntil(15000) { !archive.busy && archive.records?.singleOrNull()?.target == "Updated compatibility review" }
+        val afterUnrelatedWrite = AuditStore(compose.activity).readRecovering()
+        assertEquals("Unrelated writes must retain the incompatible session", 1, afterUnrelatedWrite.discardedSessionCount)
+        assertTrue("The incompatible draft must survive loading and metadata changes",
+            AuditStore(compose.activity).readAnswerDrafts().contains(incompatibleDraft))
+        val conflicting = archive.records!!.single { it.id == id }.copy(
+            sessions = mapOf("maswe-0001" to StoredSession(path = listOf("different-node"), updatedAt = System.currentTimeMillis())),
+        )
+        assertTrue("An incompatible session must not be overwritten", runCatching {
+            AuditStore(compose.activity).write(listOf(conflicting))
+        }.isFailure)
+        assertEquals(1, AuditStore(compose.activity).readRecovering().discardedSessionCount)
+        val otherTree = requireNotNull(StorageAuditorTrees.getTree("maswe-0002"))
+        archive.persistDraft(archive.records!!.single { it.id == id }, otherTree.id, otherTree.startNode, AnnotationEntry("Other draft"))
+        compose.waitUntil(15000) { !archive.uiState.value.answerDraftWritePending }
+        val savedDrafts = AuditStore(compose.activity).readAnswerDrafts()
+        assertTrue("Unrelated draft writes must retain the incompatible draft: $savedDrafts; writer=${draftWriterState(archive)}",
+            savedDrafts.contains(incompatibleDraft))
+        archive.processIntent(AuditArchiveIntent.ShowNotice(null))
+        captureAppContent("S32-incompatible-saved-topic.png")
+        click(R.string.back_to_topics)
+        compose.waitUntil(10000) { archive.uiState.value.activeTreeId == null }
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(null, null))
         compose.waitForIdle()
-        compose.onNodeWithText(target).assertExists()
-        assertEquals(id, archive.records!!.single { it.target == target }.id)
+        compose.onNodeWithText("Updated compatibility review").assertExists()
+        val updated = archive.records!!.single { it.target == "Updated compatibility review" }
+        assertEquals(id, updated.id)
+        archive.delete(updated.id) { }
+        compose.waitUntil(15000) { !archive.busy && archive.records?.isEmpty() == true }
+        assertTrue(AuditStore(compose.activity).readRecovering().records.isEmpty())
+        assertFalse(AuditStore(compose.activity).readAnswerDrafts().any { it.auditId == id })
     }
 
     @Test fun findingNeedsEvidenceNoteBeforeItCanBeSaved() {

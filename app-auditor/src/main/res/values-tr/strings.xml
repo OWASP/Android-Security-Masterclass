@@ -180,7 +180,9 @@
     <string name="no_topics_found">Bu aramayla eşleşen konu yok.</string>
     <string name="category_progress">%1$d / %2$d incelendi · %3$d etkin</string>
     <string name="planned_topic_status">Planlandı</string>
-    <string name="recovery_notice">Bazı konu adımları geri yüklenemedi. Arşivin geri kalanı kullanılabilir ve özgün dosya yeniden yazılmadı.</string>
+    <string name="recovery_notice">Bazı konu adımları geri yüklenemedi. Arşivin geri kalanı kullanılabilir. Uyumsuz konu verileri korunur.</string>
+    <string name="incompatible_topic">Kayıt bu denetim listesi sürümüyle açılamıyor.</string>
+    <string name="back_to_topics">Konulara dön</string>
     <string name="draft_write_failed">Son değişiklikler bellekte bekliyor. Yeniden kaydedin.</string>
     <string name="required_field">Bu alan zorunludur.</string>
     <string name="save_create_draft_title">Denetim taslağı korunsun mu?</string>
