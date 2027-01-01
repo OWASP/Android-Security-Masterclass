@@ -42,10 +42,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.OpenInNew
 import com.hasantuncay.mobsec.auditor.domain.answers
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource as str
@@ -429,13 +431,24 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                     archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(id, savedTree))
                 }
                 tree != null && incompatibleTopic -> {
+                    val handler = LocalUriHandler.current
+                    val topicCode = tree.id.uppercase(Locale.ROOT)
+                    val referenceDescription = str(R.string.open_topic_reference, topicCode)
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Text(tree.id.uppercase(Locale.ROOT), color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = {
+                            runCatching { handler.openUri("https://mas.owasp.org/MASWE/MASVS-STORAGE/$topicCode/") }
+                                .onFailure { archive.message = R.string.link_error }
+                        }, contentPadding = PaddingValues(0.dp), modifier = Modifier.semantics { contentDescription = referenceDescription }) {
+                            Text(topicCode, style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                        }
                         Text(str(labelId(tree.title)), style = MaterialTheme.typography.headlineSmall)
                         AuditFailure(R.string.incompatible_topic)
                         Button(onClick = back, enabled = !archive.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            BackGlyph(MaterialTheme.colorScheme.onPrimary)
+                            Spacer(Modifier.width(8.dp))
                             Text(str(R.string.back_to_topics))
                         }
                     }
@@ -503,7 +516,8 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                             }
                         }
                     }
-                    Text(str(if (reportError && audit != null && screenState.answerDrafts.any { it.auditId == audit.id })
+                    Text(str(if (reportError && audit != null && (screenState.answerDrafts.any { it.auditId == audit.id } ||
+                            (screenState.incompatibleDraftCounts[audit.id] ?: 0) > 0))
                         R.string.export_note_with_drafts else if (reportError) R.string.export_note else R.string.file_warning))
                     AuditFailure(error)
                 },
@@ -723,7 +737,7 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                         if (parts.size > 1) Text(parts.drop(1).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (state.answerDrafts.any { it.auditId == record.id }) {
+                            if (state.answerDrafts.any { it.auditId == record.id } || (state.incompatibleDraftCounts[record.id] ?: 0) > 0) {
                                 Text(str(R.string.audit_drafts) + " · ", color = MaterialTheme.colorScheme.primary)
                             }
                             Text(str(R.string.record_metadata, record.reviewer, DateFormat.getDateInstance(DateFormat.MEDIUM, LocalConfiguration.current.locales[0]).format(Date(record.createdAt))),
@@ -863,11 +877,13 @@ private fun Dashboard(
         val entries = audit.sessions.values.flatMap { it.annotations.values }
         audit.target + " · " + audit.reviewer + "\n" + str(R.string.audit_impact,
             audit.sessions.values.sumOf { (it.path.size - 1).coerceAtLeast(0) },
-            entries.count { it.attachment.isNotBlank() }, archiveState.answerDrafts.count { it.auditId == audit.id })
+            entries.count { it.attachment.isNotBlank() }, archiveState.answerDrafts.count { it.auditId == audit.id } +
+                (archiveState.incompatibleDraftCounts[audit.id] ?: 0))
     } else null
     if (export) Confirm(
         R.string.export,
-        if (archiveState.answerDrafts.any { it.auditId == audit.id }) R.string.export_note_with_drafts else R.string.export_note,
+        if (archiveState.answerDrafts.any { it.auditId == audit.id } || (archiveState.incompatibleDraftCounts[audit.id] ?: 0) > 0)
+            R.string.export_note_with_drafts else R.string.export_note,
         { export = false }, contextLabel = impact,
     ) {
         archive.prepareReport(audit)
@@ -1518,8 +1534,7 @@ private fun SearchGlyph() {
 }
 
 @Composable
-private fun BackGlyph() {
-    val color = MaterialTheme.colorScheme.onSurface
+private fun BackGlyph(color: Color = MaterialTheme.colorScheme.onSurface) {
     Canvas(Modifier.size(24.dp).clearAndSetSemantics { }) {
         val strokeWidth = 2.dp.toPx()
         val centerY = size.height / 2f

@@ -183,6 +183,7 @@
     <string name="recovery_notice">Some saved topic paths could not be restored. The rest of the archive is available. Incompatible topic data is preserved.</string>
     <string name="incompatible_topic">This record cannot be opened with the current checklist version.</string>
     <string name="back_to_topics">Back to topics</string>
+    <string name="open_topic_reference">Open %1$s reference</string>
     <string name="draft_write_failed">Your latest changes are still in memory. Save them again.</string>
     <string name="required_field">This field is required.</string>
     <string name="save_create_draft_title">Keep this audit draft?</string>

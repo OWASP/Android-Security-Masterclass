@@ -52,6 +52,7 @@ data class AuditArchiveState(
     val createDrafts: List<com.hasantuncay.mobsec.auditor.AuditCreateDraft> = emptyList(),
     val recoveryNotice: Boolean = false,
     val incompatibleTopics: Map<String, Set<String>> = emptyMap(),
+    val incompatibleDraftCounts: Map<String, Int> = emptyMap(),
     val draftWriteFailed: Boolean = false,
     val answerDraftWritePending: Boolean = false,
     val createDraftWriteFailed: Boolean = false,

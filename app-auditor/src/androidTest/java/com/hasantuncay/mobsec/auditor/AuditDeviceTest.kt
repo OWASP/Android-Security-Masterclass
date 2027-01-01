@@ -1533,21 +1533,24 @@ class AuditDeviceTest {
     @Test fun incompatibleSavedTopicKeepsAuditAndOffersRecoveryNotice() {
         val target = "Compatibility Review Android"
         val id = "compatibility-review-audit"
+        val incompatibleTreeId = "maswe-0006"
         val record = AuditRecord(
             id = id,
             target = target,
             reviewer = "Reviewer",
             createdAt = System.currentTimeMillis(),
-            sessions = mapOf("maswe-0001" to StoredSession(path = listOf("removed-node"), updatedAt = System.currentTimeMillis())),
+            sessions = mapOf(incompatibleTreeId to StoredSession(path = listOf("removed-node"), updatedAt = System.currentTimeMillis())),
         )
         AuditStore(compose.activity).write(listOf(record))
-        val incompatibleDraft = StoredAnswerDraft(id, "maswe-0001", "removed-node", AnnotationEntry("Keep this draft"))
+        val incompatibleDraft = StoredAnswerDraft(id, incompatibleTreeId, "removed-node", AnnotationEntry("Keep this draft"))
         AuditStore(compose.activity).writeAnswerDrafts(listOf(incompatibleDraft))
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
-        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(id, "maswe-0001"))
+        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(id, incompatibleTreeId))
         archive.reload()
         compose.waitUntil(15000) { !archive.busy && archive.records?.any { it.id == id } == true }
         waitFor(label(R.string.incompatible_topic))
+        compose.onNodeWithContentDescription(label(R.string.open_topic_reference, "MASWE-0006")).assertExists()
+        assertEquals(1, archive.uiState.value.incompatibleDraftCounts[id])
         val recovered = archive.records!!.single { it.id == id }
         assertTrue(recovered.sessions.isEmpty())
         archive.updateDetails(recovered, "Updated compatibility review", "Reviewer") { }
@@ -1557,7 +1560,7 @@ class AuditDeviceTest {
         assertTrue("The incompatible draft must survive loading and metadata changes",
             AuditStore(compose.activity).readAnswerDrafts().contains(incompatibleDraft))
         val conflicting = archive.records!!.single { it.id == id }.copy(
-            sessions = mapOf("maswe-0001" to StoredSession(path = listOf("different-node"), updatedAt = System.currentTimeMillis())),
+            sessions = mapOf(incompatibleTreeId to StoredSession(path = listOf("different-node"), updatedAt = System.currentTimeMillis())),
         )
         assertTrue("An incompatible session must not be overwritten", runCatching {
             AuditStore(compose.activity).write(listOf(conflicting))
@@ -1573,6 +1576,14 @@ class AuditDeviceTest {
         captureAppContent("S32-incompatible-saved-topic.png")
         click(R.string.back_to_topics)
         compose.waitUntil(10000) { archive.uiState.value.activeTreeId == null }
+        click(R.string.export)
+        waitFor(label(R.string.export_note_with_drafts))
+        click(R.string.cancel)
+        compose.onNodeWithContentDescription(label(R.string.more_actions)).performClick()
+        click(R.string.record_details)
+        click(R.string.delete_audit)
+        compose.onNodeWithText(label(R.string.audit_impact, 0, 0, 2), substring = true).assertExists()
+        click(R.string.cancel)
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(null, null))
         compose.waitForIdle()
         compose.onNodeWithText("Updated compatibility review").assertExists()

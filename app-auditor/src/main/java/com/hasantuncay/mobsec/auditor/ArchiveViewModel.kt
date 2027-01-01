@@ -371,6 +371,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
         inlineError: Boolean = _state.value.inlineError,
         recoveryNotice: Boolean = _state.value.recoveryNotice,
         incompatibleTopics: Map<String, Set<String>> = _state.value.incompatibleTopics,
+        incompatibleDraftCounts: Map<String, Int> = _state.value.incompatibleDraftCounts,
         draftWriteFailed: Boolean = _state.value.draftWriteFailed,
         answerDraftWritePending: Boolean = _state.value.answerDraftWritePending,
         createDraftWriteFailed: Boolean = _state.value.createDraftWriteFailed,
@@ -388,6 +389,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
     ) {
         _state.value = _state.value.copy(records = records, busy = busy, progressMessage = progressMessage,
             error = error, inlineError = inlineError, recoveryNotice = recoveryNotice, incompatibleTopics = incompatibleTopics,
+            incompatibleDraftCounts = incompatibleDraftCounts,
             draftWriteFailed = draftWriteFailed, createDraftWriteFailed = createDraftWriteFailed,
             answerDraftWritePending = answerDraftWritePending,
             createDraftWritePending = createDraftWritePending,
@@ -510,6 +512,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
             records = archiveRead.records,
             recoveryNotice = archiveRead.discardedSessionCount > 0 || incompatibleDrafts.isNotEmpty() || storedDraftResult.isFailure || droppedDrafts || loaded.migrationWarning,
             incompatibleTopics = archiveRead.incompatibleTopics,
+            incompatibleDraftCounts = incompatibleDrafts.keys.groupingBy { it.auditId }.eachCount(),
             draft = activeDraft ?: AnnotationEntry(""),
             draftNodeId = activeNode,
             draftChoiceText = activeNode?.let { nodeId -> activeAudit?.id?.let { id -> _state.value.activeTreeId?.let { treeId -> pendingDrafts[DraftKey(id, treeId, nodeId)]?.choiceText } } },
@@ -584,7 +587,8 @@ class ArchiveViewModel @JvmOverloads internal constructor(
                 draftWriteNeedsRetry = false
             }
             holdBusyAfterIO = true
-            publish(busy = true, answerDraftWritePending = draftStoreDirty, answerDrafts = answerDraftStates())
+            publish(busy = true, answerDraftWritePending = draftStoreDirty, answerDrafts = answerDraftStates(),
+                incompatibleDraftCounts = incompatibleDrafts.keys.groupingBy { it.auditId }.eachCount())
             if (pendingDrafts.isEmpty()) publish(draftWriteFailed = false)
             afterDraftsPersisted {
                 holdBusyAfterIO = false
