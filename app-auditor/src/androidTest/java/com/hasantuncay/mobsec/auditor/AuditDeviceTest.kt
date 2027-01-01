@@ -1513,6 +1513,8 @@ class AuditDeviceTest {
         compose.onNode(hasSetTextAction()).performTextInput(reason)
         compose.onNodeWithText(label(R.string.save_and_continue)).assertIsEnabled()
         hideKeyboard()
+        androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+            .processIntent(AuditArchiveIntent.ShowNotice(null))
         captureAppContent("S31-out-of-scope-with-reason.png")
         click(R.string.save_and_continue)
         waitFor(label(R.string.info_detail))
