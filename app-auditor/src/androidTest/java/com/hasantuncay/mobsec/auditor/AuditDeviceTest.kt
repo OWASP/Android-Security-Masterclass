@@ -1470,6 +1470,8 @@ class AuditDeviceTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(R.string.delete_audit)))
         compose.onNodeWithText(label(R.string.delete_audit)).performClick()
         waitFor(label(R.string.delete_prompt, target))
+        compose.onNode(hasText(target) and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNode(hasText("Reviewer", substring = true) and hasAnyAncestor(isDialog())).assertExists()
         captureDialogContent("S74-delete-confirmation.png")
         click(R.string.cancel)
         compose.onAllNodes(isDialog()).assertCountEquals(0)

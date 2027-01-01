@@ -95,7 +95,7 @@ internal fun Confirm(
     destructive: Boolean = false,
     explanationArgs: List<Any> = emptyList(),
     contextLabel: String? = null,
-    subject: Pair<String, String>? = null,
+    subject: @Composable () -> Unit = {},
     title: Int = label,
     confirmLabel: Int = label,
     confirm: () -> Unit,
@@ -112,10 +112,7 @@ internal fun Confirm(
         icon = icon,
         destructive = destructive,
         text = {
-            subject?.let { (identifier, name) ->
-                Text(identifier, style = MaterialTheme.typography.labelLarge)
-                Text(name, style = MaterialTheme.typography.titleMedium)
-            }
+            subject()
             if (label == R.string.export) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
@@ -884,9 +881,9 @@ private fun Dashboard(
         }
     }
     val picker = rememberLauncherForActivityResult(CreateDocument("text/markdown")) { archive.export(it, true) }
-    val impact = if (export || confirmDelete) {
+    val impactCounts = if (export || confirmDelete) {
         val entries = audit.sessions.values.flatMap { it.annotations.values }
-        audit.target + " · " + audit.reviewer + "\n" + str(R.string.audit_impact,
+        str(R.string.audit_impact,
             audit.sessions.values.sumOf { (it.path.size - 1).coerceAtLeast(0) },
             entries.count { it.attachment.isNotBlank() }, archiveState.answerDrafts.count { it.auditId == audit.id } +
                 (archiveState.incompatibleDraftCounts[audit.id] ?: 0))
@@ -895,13 +892,19 @@ private fun Dashboard(
         R.string.export,
         if (archiveState.answerDrafts.any { it.auditId == audit.id } || (archiveState.incompatibleDraftCounts[audit.id] ?: 0) > 0)
             R.string.export_note_with_drafts else R.string.export_note,
-        { export = false }, contextLabel = impact,
+        { export = false }, contextLabel = impactCounts?.let { audit.target + " · " + audit.reviewer + "\n" + it },
     ) {
         archive.prepareReport(audit)
         picker.launch("MASVS-${audit.id}.md")
     }
     if (confirmDelete) Confirm(R.string.delete_audit, R.string.delete_prompt, { confirmDelete = false }, destructive = true,
-        explanationArgs = listOf(audit.target), contextLabel = impact) {
+        explanationArgs = listOf(audit.target), contextLabel = impactCounts,
+        subject = {
+            Text(audit.target, style = MaterialTheme.typography.titleMedium)
+            val date = DateFormat.getDateInstance(DateFormat.MEDIUM, LocalConfiguration.current.locales[0]).format(Date(audit.createdAt))
+            Text(str(R.string.record_metadata, audit.reviewer, date), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }) {
         archive.delete(audit.id) { back() }
     }
     if (showRecordDetails) {
