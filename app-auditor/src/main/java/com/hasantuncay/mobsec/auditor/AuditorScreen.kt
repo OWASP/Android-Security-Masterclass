@@ -50,6 +50,7 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.RestartAlt
 import com.hasantuncay.mobsec.auditor.domain.answers
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource as str
@@ -94,11 +95,14 @@ internal fun Confirm(
     destructive: Boolean = false,
     explanationArgs: List<Any> = emptyList(),
     contextLabel: String? = null,
+    subject: Pair<String, String>? = null,
     title: Int = label,
+    confirmLabel: Int = label,
     confirm: () -> Unit,
 ) {
     val icon = when {
         label == R.string.audit_change_scope -> Icons.Outlined.WarningAmber
+        label == R.string.restart -> Icons.Outlined.RestartAlt
         destructive -> Icons.Outlined.DeleteOutline
         else -> Icons.Outlined.FileDownload
     }
@@ -108,6 +112,10 @@ internal fun Confirm(
         icon = icon,
         destructive = destructive,
         text = {
+            subject?.let { (identifier, name) ->
+                Text(identifier, style = MaterialTheme.typography.labelLarge)
+                Text(name, style = MaterialTheme.typography.titleMedium)
+            }
             if (label == R.string.export) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
@@ -132,7 +140,7 @@ internal fun Confirm(
             ) {
                 Icon(icon, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(str(label))
+                Text(str(confirmLabel))
             }
         },
         dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) } },

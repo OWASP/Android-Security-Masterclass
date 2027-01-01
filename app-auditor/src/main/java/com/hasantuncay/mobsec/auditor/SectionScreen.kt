@@ -81,7 +81,8 @@ internal fun SectionScreen(
         return
     }
     if (reset) Confirm(R.string.restart, R.string.reset_prompt, { reset = false }, destructive = true,
-        explanationArgs = listOf(tree.id.uppercase()), contextLabel = str(R.string.audit_impact,
+        explanationArgs = listOf(tree.id.uppercase()), subject = tree.id.uppercase() to str(labelId(tree.title)),
+        confirmLabel = R.string.reset_confirm_action, contextLabel = str(R.string.audit_impact,
             path.size - 1, notes.values.count { it.attachment.isNotEmpty() },
             archiveState.answerDrafts.count { it.auditId == audit.id && it.treeId == tree.id })) {
         archive.save(audit, tree.id, null) {

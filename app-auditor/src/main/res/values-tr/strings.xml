@@ -64,7 +64,8 @@
     <string name="required">Doğrulama için not veya dosya ekleyin. Kapsam dışı kararını ve bulguları notla açıklayın.</string>
     <string name="action">Düzeltme</string>
     <string name="review">Yanıtları incele</string>
-    <string name="restart">Başlığı sıfırla</string>
+    <string name="restart">Konuyu sıfırla</string>
+    <string name="reset_confirm_action">Yanıtları sil ve sıfırla</string>
     <string name="reset_prompt">%1$s sıfırlansın; kayıtlı yanıtları, kanıtları ve bekleyen taslakları silinsin mi? Diğer denetim konuları korunur.</string>
     <string name="previous">Önceki yanıtı düzenle</string>
     <string name="menu">Listeye dön</string>

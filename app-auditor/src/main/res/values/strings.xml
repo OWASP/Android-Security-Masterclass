@@ -64,7 +64,8 @@
     <string name="required">Provide a note or file to verify a control. Explain exclusions and findings in a note.</string>
     <string name="action">Remediation</string>
     <string name="review">Review answers</string>
-    <string name="restart">Restart section</string>
+    <string name="restart">Reset topic</string>
+    <string name="reset_confirm_action">Delete answers and reset</string>
     <string name="reset_prompt">Reset %1$s and remove its saved answers, evidence and pending drafts? Other topics remain unchanged.</string>
     <string name="previous">Edit previous answer</string>
     <string name="menu">Return to checklist</string>

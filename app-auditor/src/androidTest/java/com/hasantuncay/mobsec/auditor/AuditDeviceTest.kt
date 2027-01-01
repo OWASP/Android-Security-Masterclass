@@ -1500,6 +1500,7 @@ class AuditDeviceTest {
 
         click(R.string.restart)
         waitFor(label(R.string.reset_prompt, "MASWE-0001"))
+        compose.onNode(hasText(label(R.string.m1_title)) and hasAnyAncestor(isDialog())).assertExists()
         captureDialogContent("S71-reset-confirmation.png")
         click(R.string.cancel)
         compose.onAllNodes(isDialog()).assertCountEquals(0)
@@ -1512,7 +1513,7 @@ class AuditDeviceTest {
         click(R.string.restart)
         waitFor(label(R.string.reset_prompt, "MASWE-0001"))
         archive.store.beforeArchiveWrite = { error("injected reset failure") }
-        compose.onAllNodesWithText(label(R.string.restart)).onLast().performClick()
+        click(R.string.reset_confirm_action)
         waitFor(label(R.string.save_error))
         assertEquals(note, archive.draft.note)
         assertNotNull(AuditStore(compose.activity).read().single { it.target == target }.sessions["maswe-0001"])
@@ -1522,7 +1523,7 @@ class AuditDeviceTest {
         archive.store.beforeArchiveWrite = null
         click(R.string.restart)
         waitFor(label(R.string.reset_prompt, "MASWE-0001"))
-        compose.onAllNodesWithText(label(R.string.restart)).onLast().performClick()
+        click(R.string.reset_confirm_action)
         waitFor(label(R.string.scope_yes))
         compose.waitUntil(15000) {
             archive.uiState.value.notice == R.string.audit_reset &&
