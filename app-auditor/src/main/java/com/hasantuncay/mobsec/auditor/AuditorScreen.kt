@@ -1211,6 +1211,7 @@ private fun SearchTopics(
     val query = archiveState.dashboardQuery
     val filter = archiveState.dashboardTopicFilter
     val context = LocalContext.current
+    var showFilters by rememberSaveable { mutableStateOf(false) }
     var plannedTopic by remember { mutableStateOf<Pair<Int, MasweItemData>?>(null) }
     val normalizedQuery = query.trim().lowercase()
     val answerDrafts = archiveState.answerDrafts.filter { it.auditId == audit.id }
@@ -1259,14 +1260,15 @@ private fun SearchTopics(
                 )
             }
             item {
-                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(filter == "all", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("all")) }, label = { Text(str(R.string.filter_all)) })
-                    FilterChip(filter == "open", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("open")) }, label = { Text(str(R.string.filter_open)) })
-                    FilterChip(filter == "findings", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("findings")) }, label = { Text(str(R.string.filter_findings)) })
-                    listOf("active" to R.string.audit_only_active, "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
-                        "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
-                        "pending" to R.string.pending).forEach { (key, label) ->
-                        FilterChip(filter == key, { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter(key)) }, label = { Text(str(label)) })
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    FilterChip(filter == "active", {
+                        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter(if (filter == "active") "all" else "active"))
+                    }, enabled = !archive.busy, label = { Text(str(R.string.audit_only_active)) })
+                    TextButton(onClick = { showFilters = true }, enabled = !archive.busy) {
+                        Icon(Icons.Outlined.FilterList, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(if (filter in listOf("all", "active")) R.string.filter_topics else topicFilters.firstOrNull { it.first == filter }?.second ?: R.string.filter_topics))
                     }
                 }
             }
@@ -1330,7 +1332,17 @@ private fun SearchTopics(
     plannedTopic?.let { (categoryTitle, item) ->
         PlannedTopicScreen(item, categoryTitle, onClose = { plannedTopic = null })
     }
+    if (showFilters) TopicFilters(filter, onDismiss = { showFilters = false }) { selected ->
+        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter(selected))
+        showFilters = false
+    }
 }
+
+private val topicFilters = listOf("all" to R.string.scale_all, "open" to R.string.filter_open,
+    "findings" to R.string.filter_findings, "active" to R.string.audit_only_active,
+    "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
+    "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
+    "pending" to R.string.pending)
 
 @Composable
 private fun CategoryTopics(
@@ -1344,11 +1356,6 @@ private fun CategoryTopics(
     val filter = archiveState.categoryTopicFilter
     var plannedTopic by remember { mutableStateOf<MasweItemData?>(null) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
-    val filters = listOf("all" to R.string.scale_all, "open" to R.string.filter_open,
-        "findings" to R.string.filter_findings, "active" to R.string.audit_only_active,
-        "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
-        "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
-        "pending" to R.string.pending)
     val answerDrafts = archiveState.answerDrafts.filter { it.auditId == audit.id }
     val visibleItems = category.items.filter { item ->
         val tree = StorageAuditorTrees.getTree(item.meta.masweId)
@@ -1387,7 +1394,7 @@ private fun CategoryTopics(
                     TextButton(onClick = { showFilters = true }, enabled = !archive.busy) {
                         Icon(Icons.Outlined.FilterList, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(str(filters.firstOrNull { it.first == filter }?.second ?: R.string.scale_all))
+                        Text(str(topicFilters.firstOrNull { it.first == filter }?.second ?: R.string.scale_all))
                     }
                 }
             }
@@ -1472,15 +1479,22 @@ private fun CategoryTopics(
     plannedTopic?.let { item ->
         PlannedTopicScreen(item, category.titleRes, onClose = { plannedTopic = null })
     }
-    if (showFilters) AuditPrompt(
-        onDismissRequest = { showFilters = false },
+    if (showFilters) TopicFilters(filter, onDismiss = { showFilters = false }) { selected ->
+        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter(selected))
+        showFilters = false
+    }
+}
+
+@Composable
+private fun TopicFilters(filter: String, onDismiss: () -> Unit, onSelect: (String) -> Unit) {
+    AuditPrompt(
+        onDismissRequest = onDismiss,
         title = { DialogHeading(str(R.string.filter_topics)) },
         icon = Icons.Outlined.FilterList,
         text = {
-            filters.forEach { (key, label) ->
+            topicFilters.forEach { (key, label) ->
                 Surface(selected = filter == key, onClick = {
-                    archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter(key))
-                    showFilters = false
+                    onSelect(key)
                 }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
                     color = if (filter == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp),
@@ -1492,7 +1506,7 @@ private fun CategoryTopics(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = { showFilters = false }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) } },
     )
 }
 

@@ -8,7 +8,7 @@
     <string name="audit_search">Search</string>
     <string name="audit_drafts">Drafts</string>
     <string name="audit_missing">Missing evidence</string>
-    <string name="audit_only_active">Active only</string>
+    <string name="audit_only_active">Active topics only</string>
     <string name="audit_impact">%1$d decisions · %2$d attachments · %3$d drafts</string>
     <string name="audit_proof">Add a note or attach evidence.</string>
     <string name="audit_scope">Scope decision</string>

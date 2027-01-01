@@ -8,7 +8,7 @@
     <string name="audit_search">Konu ara</string>
     <string name="audit_drafts">Taslaklar</string>
     <string name="audit_missing">Kanıt eksik</string>
-    <string name="audit_only_active">Yalnızca etkinler</string>
+    <string name="audit_only_active">Yalnızca etkin konular</string>
     <string name="audit_impact">%1$d karar · %2$d ek · %3$d taslak</string>
     <string name="audit_proof">Bir not yazın veya kanıt ekleyin.</string>
     <string name="audit_scope">Kapsam kararı</string>

@@ -1002,6 +1002,22 @@ class AuditDeviceTest {
         compose.onNodeWithText(label(R.string.m1_title)).assertExists()
     }
 
+    @Test fun searchAdvancedFilterKeepsQueryAndCanBeCleared() {
+        startAudit("Search filters")
+        val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        archive.processIntent(AuditArchiveIntent.SetSearchOpen(true))
+        archive.processIntent(AuditArchiveIntent.SetDashboardQuery("MASWE-0001"))
+        waitFor("MASWE-0001")
+        click(R.string.filter_topics)
+        click(R.string.filter_findings)
+        waitFor(label(R.string.no_topics_found))
+        assertEquals("MASWE-0001", archive.uiState.value.dashboardQuery)
+        click(R.string.filter_findings)
+        click(R.string.scale_all)
+        waitFor("MASWE-0001")
+        assertEquals("MASWE-0001", archive.uiState.value.dashboardQuery)
+    }
+
     @Test fun categoryScrollRemainsAfterOpeningTopic() {
         val target = "Category-return-" + UUID.randomUUID().toString().take(6)
         startAudit(target)
@@ -2443,7 +2459,7 @@ class AuditDeviceTest {
         waitFor(label(R.string.no_topics_found))
         hideKeyboard()
         captureAppContent("S84-active-empty.png")
-        click(R.string.filter_all)
+        click(R.string.audit_only_active)
         waitFor("MASWE-0078")
         assertEquals("0078",model.uiState.value.dashboardQuery)
     }
