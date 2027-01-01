@@ -6,6 +6,7 @@ import com.hasantuncay.mobsec.core.auditor.models.AuditorTree
 import com.hasantuncay.mobsec.core.auditor.models.Option
 import com.hasantuncay.mobsec.core.auditor.models.QuestionNode
 import com.hasantuncay.mobsec.core.auditor.models.ResultNode
+import com.hasantuncay.mobsec.auditor.contract.AuditorIntent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -71,6 +72,20 @@ class AuditorViewModelContractTest {
         // Başlangıçta (q1, depth == 0) geri tuşu basıldığında
         val popped = viewModel.popBackStack()
         assertFalse("Kök düğümde popBackStack false dönerek Dashboard'a çıkışı tetiklemeli", popped)
+    }
+
+    @Test
+    fun load_and_reset_are_routed_through_mvi_intents() {
+        val viewModel = AuditorViewModel()
+        viewModel.processIntent(AuditorIntent.LoadTree("maswe-0001", listOf("q1", "q2")))
+
+        assertEquals("maswe-0001", viewModel.currentMasweId)
+        assertEquals("q2", viewModel.currentNodeId)
+        assertEquals(listOf("q1"), viewModel.backStack)
+
+        viewModel.processIntent(AuditorIntent.ResetSession)
+        assertEquals("q1", viewModel.currentNodeId)
+        assertTrue(viewModel.backStack.isEmpty())
     }
 
     @Test

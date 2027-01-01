@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import com.hasantuncay.mobsec.common.ui.theme.Typography
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,9 +35,9 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            MaterialTheme(colorScheme = scheme, typography = Typography) {
+            MaterialTheme(colorScheme = scheme, typography = AuditTypography, shapes = AuditShapes) {
                 Surface(Modifier.fillMaxSize(), color = scheme.background) {
-                    AuditorApp(onAppearance = { showingAppearance = true })
+                    AuditorApp(palette = palette, onAppearance = { showingAppearance = true })
                 }
                 if (showingAppearance) {
                     AppearanceDialog(

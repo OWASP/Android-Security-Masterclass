@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.hasantuncay.mobsec.auditor.contract.AuditorEffect
 import com.hasantuncay.mobsec.auditor.contract.AuditorIntent
 import com.hasantuncay.mobsec.auditor.contract.AuditorUiState
 import com.hasantuncay.mobsec.auditor.domain.AuditSessionAggregator
@@ -18,11 +17,8 @@ import com.hasantuncay.mobsec.core.auditor.models.AuditorTree
 import com.hasantuncay.mobsec.core.auditor.models.Option
 import com.hasantuncay.mobsec.core.auditor.models.QuestionNode
 import com.hasantuncay.mobsec.core.auditor.models.ResultNode
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -72,10 +68,6 @@ class AuditorViewModel(
     private val _uiState = MutableStateFlow<AuditorUiState>(AuditorUiState.Loading)
     val uiState: StateFlow<AuditorUiState> = _uiState.asStateFlow()
 
-    // Side Effects
-    private val _effect = MutableSharedFlow<AuditorEffect>()
-    val effect: SharedFlow<AuditorEffect> = _effect.asSharedFlow()
-
     init {
         currentTree = StorageAuditorTrees.getTree(currentMasweId) ?: StorageAuditorTrees.maswe0001
         val restoredNodeId = savedStateHandle.get<String>(KEY_NODE_ID)
@@ -98,7 +90,7 @@ class AuditorViewModel(
      */
     fun processIntent(intent: AuditorIntent) {
         when (intent) {
-            is AuditorIntent.LoadTree -> loadTree(intent.masweId)
+            is AuditorIntent.LoadTree -> loadTree(intent.masweId, intent.storedPath)
             is AuditorIntent.SelectOption -> selectOption(intent.option)
             is AuditorIntent.PopBackStack -> popBackStack()
             is AuditorIntent.ResetSession -> restart()

@@ -14,9 +14,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun StatusBadge(status: String) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.35f
+    val accessibleLabel = stringResource(labelId(status))
+    val (symbol, foreground, background) = when (status) {
+        "pass" -> Triple("✓", if (dark) Color(0xFF8DD6B8) else Color(0xFF176144), if (dark) Color(0xFF183A2C) else Color(0xFFE3F3E9))
+        "fail" -> Triple("!", MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.errorContainer)
+        "warning" -> Triple("!", if (dark) Color(0xFFF6C770) else Color(0xFF855200), if (dark) Color(0xFF3E3016) else Color(0xFFFFF2D7))
+        "info" -> Triple("↗", if (dark) Color(0xFFAEC1C8) else Color(0xFF556573), if (dark) Color(0xFF26333A) else Color(0xFFE9EFF2))
+        else -> Triple("·", MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
+    }
+    Surface(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = accessibleLabel },
+        color = background,
+        contentColor = foreground,
+        shape = RoundedCornerShape(50),
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(symbol, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(labelId(status)), style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
 
 internal enum class AuditMode(@StringRes val label: Int) {
     SYSTEM(R.string.appearance_system),
@@ -40,7 +67,7 @@ internal fun AuditPalette.scheme(isDark: Boolean): ColorScheme {
             background = base, onBackground = ink,
             surface = surface, onSurface = ink,
             surfaceVariant = lerp(surface, line, 0.36f), onSurfaceVariant = muted,
-            surfaceTint = primary, outline = muted, outlineVariant = line,
+            surfaceTint = primary, outline = Color(0xFF76787F), outlineVariant = line,
             surfaceContainerLowest = base, surfaceContainerLow = surface,
             surfaceContainer = lerp(surface, line, 0.12f),
             surfaceContainerHigh = lerp(surface, line, 0.22f),
@@ -70,7 +97,7 @@ internal fun AppearanceDialog(
 ) {
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(stringResource(R.string.appearance)) },
+        title = { DialogHeading(stringResource(R.string.appearance)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.appearance_mode), style = MaterialTheme.typography.titleSmall)

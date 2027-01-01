@@ -21,6 +21,7 @@ internal fun labelId(key: String): Int = when (key) {
     "info" -> R.string.info
     "pending" -> R.string.pending
     "partial" -> R.string.partial
+    "planned" -> R.string.planned_topic_status
     "dashboard" -> R.string.dashboard
     "archive" -> R.string.archive
     "new_audit" -> R.string.new_audit
