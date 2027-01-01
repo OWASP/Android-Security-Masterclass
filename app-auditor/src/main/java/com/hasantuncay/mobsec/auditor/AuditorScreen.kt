@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1236,14 +1238,14 @@ private fun SearchTopics(
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
             contentPadding = PaddingValues(bottom = 20.dp),
         ) {
             item {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardQuery(it.take(100))) },
-                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).focusRequester(searchFocusRequester),
                     singleLine = true,
                     label = { Text(str(R.string.search_topics)) },
                     placeholder = { Text(str(R.string.search_topics_hint)) },
@@ -1255,7 +1257,7 @@ private fun SearchTopics(
                 )
             }
             item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(filter == "all", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("all")) }, label = { Text(str(R.string.filter_all)) })
                     FilterChip(filter == "open", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("open")) }, label = { Text(str(R.string.filter_open)) })
                     FilterChip(filter == "findings", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("findings")) }, label = { Text(str(R.string.filter_findings)) })
@@ -1268,43 +1270,56 @@ private fun SearchTopics(
             }
             item {
                 Text(str(R.string.search_results_count, visibleItems.size),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    modifier = Modifier.padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (visibleItems.isEmpty()) {
                 item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(str(R.string.no_topics_found), modifier = Modifier.semantics { heading() })
-                        TextButton(onClick = {
-                            archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardQuery(""))
-                            archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("all"))
-                        }) { Text(str(R.string.clear_filter)) }
+                    OutlinedCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Surface(Modifier.size(72.dp), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                Box(contentAlignment = Alignment.Center) { SearchGlyph() }
+                            }
+                            Text(str(R.string.no_topics_found), modifier = Modifier.semantics { heading() })
+                            TextButton(onClick = {
+                                archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardQuery(""))
+                                archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("all"))
+                            }) { Text(str(R.string.clear_filter)) }
+                        }
                     }
                 }
             }
-            items(visibleItems, key = { "search-${it.second.meta.masweId}" }) { (category, item) ->
+            itemsIndexed(visibleItems, key = { _, value -> "search-${value.second.meta.masweId}" }) { index, (category, item) ->
                 val tree = StorageAuditorTrees.getTree(item.meta.masweId)
                 val status = tree?.status(audit.sessions[tree.id])
-                OutlinedCard(
-                    enabled = !archive.busy,
+                val categoryLabel = str(categoryNameRes(category.titleRes))
+                Surface(
                     onClick = { if (tree == null) plannedTopic = category.titleRes to item else select(tree.id) },
-                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !archive.busy, modifier = Modifier.fillMaxWidth().semantics { stateDescription = categoryLabel },
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(
+                        topStart = if (index == 0) 18.dp else 0.dp, topEnd = if (index == 0) 18.dp else 0.dp,
+                        bottomStart = if (index == visibleItems.lastIndex) 18.dp else 0.dp,
+                        bottomEnd = if (index == visibleItems.lastIndex) 18.dp else 0.dp),
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.meta.masweId, style = MaterialTheme.typography.labelMedium)
-                            Text(str(topicTitleRes(item)), style = MaterialTheme.typography.titleSmall)
-                            Text(str(categoryNameRes(category.titleRes)), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (status == null) StatusBadge("planned")
-                            else StatusBadge(status)
-                            if (tree != null && answerDrafts.any { it.treeId == tree.id }) {
-                                Text(str(R.string.draft_saved), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    Column {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(str(topicTitleRes(item)), style = MaterialTheme.typography.titleSmall)
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(item.meta.masweId, style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    StatusBadge(status ?: "planned", inline = true)
+                                }
+                                if (tree != null && answerDrafts.any { it.treeId == tree.id }) {
+                                    Text(str(R.string.draft_saved), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                }
                             }
+                            DecorativeChevron()
                         }
-                        DecorativeChevron()
+                        if (index < visibleItems.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
                     }
                 }
             }
