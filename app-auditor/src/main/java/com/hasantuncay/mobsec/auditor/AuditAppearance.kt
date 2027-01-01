@@ -9,6 +9,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun StatusBadge(status: String) {
+internal fun StatusBadge(status: String, inline: Boolean = false) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.35f
     val accessibleLabel = stringResource(labelId(status))
     val (symbol, foreground, background) = when (status) {
@@ -30,16 +37,27 @@ internal fun StatusBadge(status: String) {
         "fail" -> Triple("!", MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.errorContainer)
         "warning" -> Triple("!", if (dark) Color(0xFFF6C770) else Color(0xFF855200), if (dark) Color(0xFF3E3016) else Color(0xFFFFF2D7))
         "info" -> Triple("↗", if (dark) Color(0xFFAEC1C8) else Color(0xFF556573), if (dark) Color(0xFF26333A) else Color(0xFFE9EFF2))
+        "partial" -> Triple("·", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer)
         else -> Triple("·", MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant)
     }
     Surface(
         modifier = Modifier.clearAndSetSemantics { contentDescription = accessibleLabel },
-        color = background,
+        color = if (inline) Color.Transparent else background,
         contentColor = foreground,
         shape = RoundedCornerShape(50),
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(symbol, style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.padding(horizontal = if (inline) 0.dp else 10.dp, vertical = if (inline) 0.dp else 5.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (inline) {
+                val icon = when (status) {
+                    "pass" -> Icons.Outlined.CheckCircle
+                    "fail" -> Icons.Outlined.ErrorOutline
+                    "warning" -> Icons.Outlined.WarningAmber
+                    "info" -> Icons.Outlined.RemoveCircleOutline
+                    "partial" -> Icons.Outlined.AccessTime
+                    else -> Icons.Outlined.RadioButtonUnchecked
+                }
+                Icon(icon, null, Modifier.size(16.dp))
+            } else Text(symbol, style = MaterialTheme.typography.labelMedium)
             Text(stringResource(labelId(status)), style = MaterialTheme.typography.labelMedium)
         }
     }

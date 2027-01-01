@@ -48,6 +48,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.FilterList
 import com.hasantuncay.mobsec.auditor.domain.answers
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource as str
@@ -1214,6 +1215,7 @@ private fun SearchTopics(
     }.filter { (category, item) ->
         normalizedQuery.isEmpty() || item.meta.masweId.lowercase().contains(normalizedQuery) ||
         context.getString(topicTitleRes(item)).lowercase().contains(normalizedQuery) ||
+            context.getString(catalogTopicTitleRes(item)).lowercase().contains(normalizedQuery) ||
             context.getString(item.meta.titleRes).lowercase().contains(normalizedQuery) ||
             context.getString(categoryNameRes(category.titleRes)).lowercase().contains(normalizedQuery) ||
             context.getString(category.titleRes).lowercase().contains(normalizedQuery)
@@ -1324,6 +1326,12 @@ private fun CategoryTopics(
     val archiveState by archive.uiState.collectAsStateWithLifecycle()
     val filter = archiveState.categoryTopicFilter
     var plannedTopic by remember { mutableStateOf<MasweItemData?>(null) }
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val filters = listOf("all" to R.string.scale_all, "open" to R.string.filter_open,
+        "findings" to R.string.filter_findings, "active" to R.string.audit_only_active,
+        "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
+        "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
+        "pending" to R.string.pending)
     val answerDrafts = archiveState.answerDrafts.filter { it.auditId == audit.id }
     val visibleItems = category.items.filter { item ->
         val tree = StorageAuditorTrees.getTree(item.meta.masweId)
@@ -1348,26 +1356,21 @@ private fun CategoryTopics(
             item {
                 val categoryCode = LocalContext.current.resources.getResourceEntryName(category.titleRes)
                     .uppercase().replace('_', '-')
-                Text(str(R.string.category_topic_header, categoryCode, category.items.size),
-                    style = MaterialTheme.typography.labelMedium)
-                Text(str(R.string.category_progress,
+                val categoryLabel = str(R.string.category_topic_header, categoryCode, category.items.size)
+                val progressDescription = str(R.string.category_progress,
                     category.items.count { item ->
                         val tree = StorageAuditorTrees.getTree(item.meta.masweId) ?: return@count false
                         tree.status(audit.sessions[tree.id]) in setOf("pass", "fail", "info")
                     }, category.items.size,
-                    category.items.count { StorageAuditorTrees.getTree(it.meta.masweId) != null }),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(filter == "all", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter("all")) }, label = { Text(str(R.string.filter_all)) })
-                    FilterChip(filter == "open", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter("open")) }, label = { Text(str(R.string.filter_open)) })
-                    FilterChip(filter == "findings", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter("findings")) }, label = { Text(str(R.string.filter_findings)) })
-                    listOf("active" to R.string.audit_only_active, "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
-                        "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
-                        "pending" to R.string.pending).forEach { (key, label) ->
-                        FilterChip(filter == key, { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter(key)) }, label = { Text(str(label)) })
+                    category.items.count { StorageAuditorTrees.getTree(it.meta.masweId) != null })
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(categoryLabel,
+                        modifier = Modifier.weight(1f).semantics { contentDescription = "$categoryLabel · $progressDescription" },
+                        style = MaterialTheme.typography.labelMedium)
+                    TextButton(onClick = { showFilters = true }, enabled = !archive.busy) {
+                        Icon(Icons.Outlined.FilterList, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(filters.firstOrNull { it.first == filter }?.second ?: R.string.scale_all))
                     }
                 }
             }
@@ -1431,12 +1434,10 @@ private fun CategoryTopics(
                                 ) {
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(str(topicTitleRes(item)), style = MaterialTheme.typography.titleSmall)
-                                        Text(item.meta.masweId, style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        if (status == null) {
-                                            StatusBadge("planned")
-                                        } else {
-                                            StatusBadge(status)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(item.meta.masweId, style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            StatusBadge(status ?: "planned", inline = true)
                                         }
                                         if (tree != null && answerDrafts.any { it.treeId == tree.id }) {
                                             Text(str(R.string.draft_saved), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
@@ -1454,6 +1455,28 @@ private fun CategoryTopics(
     plannedTopic?.let { item ->
         PlannedTopicScreen(item, category.titleRes, onClose = { plannedTopic = null })
     }
+    if (showFilters) AuditPrompt(
+        onDismissRequest = { showFilters = false },
+        title = { DialogHeading(str(R.string.filter_topics)) },
+        icon = Icons.Outlined.FilterList,
+        text = {
+            filters.forEach { (key, label) ->
+                Surface(selected = filter == key, onClick = {
+                    archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter(key))
+                    showFilters = false
+                }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                    color = if (filter == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(str(label), Modifier.weight(1f))
+                        if (filter == key) Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { showFilters = false }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -1627,7 +1650,10 @@ private val topicTitleResources = listOf(
         R.string.topic_0078_title
 )
 
-private fun topicTitleRes(item: MasweItemData): Int {
+private fun topicTitleRes(item: MasweItemData): Int =
+    StorageAuditorTrees.getTree(item.meta.masweId)?.let { labelId(it.title) } ?: catalogTopicTitleRes(item)
+
+private fun catalogTopicTitleRes(item: MasweItemData): Int {
     val number = item.meta.masweId.substringAfterLast('-').toIntOrNull() ?: return item.meta.titleRes
     return topicTitleResources.getOrNull(number - 1) ?: item.meta.titleRes
 }

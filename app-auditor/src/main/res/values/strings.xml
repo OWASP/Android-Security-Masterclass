@@ -198,6 +198,7 @@
     <string name="filter_all">All topics</string>
     <string name="filter_open">Open</string>
     <string name="filter_findings">Findings</string>
+    <string name="filter_topics">Filter topics</string>
     <string name="save_and_continue">Save and continue</string>
     <string name="clear_selection">Clear selected decision</string>
     <string name="planned_topic_note">This topic is in the catalog. Its guided audit flow is not available in this module yet.</string>

@@ -991,12 +991,24 @@ class AuditDeviceTest {
         compose.onNodeWithText("MASWE-0006").assertIsDisplayed()
     }
 
+    @Test fun searchFindsDesignAndCatalogTopicNames() {
+        startAudit("Search labels")
+        val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        archive.processIntent(AuditArchiveIntent.SetSearchOpen(true))
+        archive.processIntent(AuditArchiveIntent.SetDashboardQuery(label(R.string.m1_title)))
+        waitFor("MASWE-0001")
+        archive.processIntent(AuditArchiveIntent.SetDashboardQuery(label(R.string.topic_0001_title)))
+        waitFor("MASWE-0001")
+        compose.onNodeWithText(label(R.string.m1_title)).assertExists()
+    }
+
     @Test fun categoryScrollRemainsAfterOpeningTopic() {
         val target = "Category-return-" + UUID.randomUUID().toString().take(6)
         startAudit(target)
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveCategory("masvs_storage"))
         waitFor(label(R.string.domain_storage))
+        compose.onNodeWithText(label(R.string.m1_title)).assertExists()
 
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("MASWE-0006"))
         compose.onNodeWithText("MASWE-0006").assertIsDisplayed().performClick()
@@ -1004,6 +1016,22 @@ class AuditDeviceTest {
         compose.onNodeWithContentDescription(label(R.string.back)).performClick()
         waitFor(label(R.string.domain_storage))
         compose.onNodeWithText("MASWE-0006").assertIsDisplayed()
+    }
+
+    @Test fun categoryFilterDialogAppliesAndClearsEmptyFilter() {
+        startAudit("Category filter")
+        val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        archive.processIntent(AuditArchiveIntent.SetActiveCategory("masvs_storage"))
+        waitFor(label(R.string.m1_title))
+        click(R.string.scale_all)
+        waitFor(label(R.string.filter_topics))
+        compose.onAllNodesWithText(label(R.string.scale_all)).onLast().assertIsSelected()
+        click(R.string.filter_findings)
+        waitFor(label(R.string.no_topics_found))
+        assertEquals("findings", archive.uiState.value.categoryTopicFilter)
+        click(R.string.clear_filter)
+        waitFor(label(R.string.m1_title))
+        assertEquals("all", archive.uiState.value.categoryTopicFilter)
     }
 
     @Test fun dashboardCategoryScrollRemainsAfterReturningFromCategory() {
@@ -1938,9 +1966,9 @@ class AuditDeviceTest {
             model.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveCategory("masvs_storage"))
             waitFor(label(R.string.domain_storage))
             waitFor("MASWE-0001")
-            compose.onNodeWithText(label(R.string.category_progress, 0, 6, 6)).assertExists()
+            compose.onNodeWithContentDescription(label(R.string.category_progress, 0, 6, 6), substring = true).assertExists()
             compose.onNodeWithText(label(R.string.search_results_count, 6)).assertDoesNotExist()
-            compose.onNodeWithText("Hassas verilerin özel depolamada şifrelenmeden saklanması").assertExists()
+            compose.onNodeWithText(label(R.string.m1_title)).assertExists()
             compose.onNodeWithText("Sensitive Data Stored Unencrypted in Private Storage").assertDoesNotExist()
             compose.waitForIdle()
             captureAppContent("S21-storage-topics.png")
@@ -1948,7 +1976,7 @@ class AuditDeviceTest {
             model.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveCategory(null))
             model.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetSearchOpen(true))
             waitFor(label(R.string.search_topics))
-            waitFor("Hassas verilerin özel depolamada şifrelenmeden saklanması")
+            waitFor(label(R.string.m1_title))
             compose.onNodeWithText("Sensitive Data Stored Unencrypted in Private Storage").assertDoesNotExist()
             compose.waitForIdle()
             captureAppContent("S26-global-search.png")
@@ -1963,7 +1991,8 @@ class AuditDeviceTest {
             val plannedBounds = compose.onAllNodesWithContentDescription(
                 label(R.string.planned_topic_status), useUnmergedTree = true,
             ).onFirst().fetchSemanticsNode().boundsInRoot
-            assertTrue("Planned status must sit below its topic code", plannedBounds.top >= topicCodeBounds.bottom)
+            assertTrue("Planned status must share the topic code row",
+                plannedBounds.top < topicCodeBounds.bottom && plannedBounds.bottom > topicCodeBounds.top)
             compose.waitForIdle()
             captureAppContent("S22-planned-category.png")
 
@@ -2400,6 +2429,13 @@ class AuditDeviceTest {
         assertEquals("visual-atlas",model.uiState.value.activeAuditId)
         assertEquals(3,record.summary().resolved)
         captureAppContent("S14-atlas.png")
+        model.processIntent(AuditArchiveIntent.SetActiveCategory("masvs_storage"))
+        waitFor(label(R.string.m1_title))
+        listOf(R.string.pass, R.string.fail, R.string.warning, R.string.info, R.string.partial, R.string.pending).forEach {
+            compose.onNodeWithContentDescription(label(it)).assertExists()
+        }
+        captureAppContent("S21-matching.png")
+        model.processIntent(AuditArchiveIntent.SetActiveCategory(null))
         model.processIntent(AuditArchiveIntent.SetSearchOpen(true))
         model.processIntent(AuditArchiveIntent.SetDashboardQuery("0078"))
         model.processIntent(AuditArchiveIntent.SetDashboardTopicFilter("active"))

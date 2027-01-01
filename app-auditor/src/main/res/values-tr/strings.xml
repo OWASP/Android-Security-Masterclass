@@ -198,6 +198,7 @@
     <string name="filter_all">Tüm konular</string>
     <string name="filter_open">Açık</string>
     <string name="filter_findings">Bulgular</string>
+    <string name="filter_topics">Konuları filtrele</string>
     <string name="save_and_continue">Kaydet ve devam et</string>
     <string name="clear_selection">Seçimi temizle</string>
     <string name="planned_topic_note">Bu konu katalogda yer alıyor. Yönlendirmeli denetim akışı bu modülde henüz kullanıma açık değil.</string>
