@@ -1,0 +1,1 @@
+registerScreen('report', () => exportSheet(true));

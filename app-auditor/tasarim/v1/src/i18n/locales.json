@@ -1,0 +1,12 @@
+{
+  "supported": [
+    "tr",
+    "en"
+  ],
+  "default": "tr",
+  "fallback": "tr",
+  "names": {
+    "tr": "Türkçe",
+    "en": "English"
+  }
+}

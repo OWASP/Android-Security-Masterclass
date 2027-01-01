@@ -125,5 +125,20 @@ my_documents/
 /MASWE_APP_CHECKLIST.md
 /MASWE_STORAGE_CHECKLIST.md
 
-# Auditor local design studio and previews
-/app-auditor/tasarim/
+# The CI build uses the studio sources and frozen HTML, never device captures or local exports.
+/app-auditor/tasarim/*
+!/app-auditor/tasarim/README.md
+!/app-auditor/tasarim/*.html
+!/app-auditor/tasarim/versions.json
+!/app-auditor/tasarim/v1/
+/app-auditor/tasarim/v1/*
+!/app-auditor/tasarim/v1/src/
+!/app-auditor/tasarim/v1/*.json
+!/app-auditor/tasarim/v1/*.cjs
+!/app-auditor/tasarim/v1/bundle.mjs
+!/app-auditor/tasarim/v1/new-version.mjs
+!/app-auditor/tasarim/v1/release-check.mjs
+!/app-auditor/tasarim/v1/verify-packages.py
+!/app-auditor/tasarim/v1/compare-device.py
+!/app-auditor/tasarim/v1/screen-index.md
+!/app-auditor/tasarim/v1/dashboard-*.md

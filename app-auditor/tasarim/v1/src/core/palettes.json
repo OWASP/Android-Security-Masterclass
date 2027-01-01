@@ -1,0 +1,206 @@
+[
+  {
+    "id": "cobalt",
+    "title": "Grafit ve kobalt",
+    "note": "Mavi, geçerli adımı ve ana eylemi işaretler.",
+    "mode": "light",
+    "light": [
+      "#F7F8FA",
+      "#FFFFFF",
+      "#181B21",
+      "#555D6A",
+      "#D6DAE0",
+      "#2049CD",
+      "#FFFFFF",
+      "#E6EDFF"
+    ],
+    "dark": [
+      "#15171C",
+      "#1C2026",
+      "#F5F6FA",
+      "#ABB2C1",
+      "#363C47",
+      "#9CB8FF",
+      "#111D42",
+      "#242E49"
+    ],
+    "en": "Graphite and cobalt",
+    "panel": "#172957",
+    "accent": "#B3CBFF"
+  },
+  {
+    "id": "carbon",
+    "title": "Karbon ve işaret sarısı",
+    "note": "Sarı, koyu yüzeyde devam edilecek işi öne çıkarır.",
+    "mode": "dark",
+    "light": [
+      "#F8F7F1",
+      "#FFFFFF",
+      "#1D1D19",
+      "#606054",
+      "#DAD9CA",
+      "#635000",
+      "#FFFFFF",
+      "#FFF3B9"
+    ],
+    "dark": [
+      "#171815",
+      "#20211E",
+      "#F7F7EF",
+      "#BDBEB3",
+      "#3E4038",
+      "#FFD547",
+      "#171815",
+      "#35311D"
+    ],
+    "en": "Carbon and yellow",
+    "panel": "#24251C",
+    "accent": "#FFD547"
+  },
+  {
+    "id": "ice",
+    "title": "Gece ve buz mavisi",
+    "note": "Lacivert zemin, soğuk mavi ve açık gri yazı.",
+    "mode": "dark",
+    "light": [
+      "#F2F7FB",
+      "#FFFFFF",
+      "#0C1A2C",
+      "#455F73",
+      "#D2DFEA",
+      "#125683",
+      "#FFFFFF",
+      "#DBEEFF"
+    ],
+    "dark": [
+      "#0D192C",
+      "#15253D",
+      "#F1F7FF",
+      "#ABBDD5",
+      "#30435E",
+      "#97D4FF",
+      "#0A1B32",
+      "#19344C"
+    ],
+    "en": "Midnight and ice blue",
+    "panel": "#10223D",
+    "accent": "#97D4FF"
+  },
+  {
+    "id": "ink",
+    "title": "Mürekkep ve kırmızı",
+    "note": "Düğme siyah kalır. Kırmızı yalnızca bulguyu işaretler.",
+    "mode": "light",
+    "light": [
+      "#FAFAF9",
+      "#FFFFFF",
+      "#161616",
+      "#575757",
+      "#D6D5D3",
+      "#181818",
+      "#FFFFFF",
+      "#ECEBEA"
+    ],
+    "dark": [
+      "#151515",
+      "#202020",
+      "#F4F4F4",
+      "#BDBDBD",
+      "#373737",
+      "#EFEFEF",
+      "#141414",
+      "#2A2A2A"
+    ],
+    "signal": "#C62734",
+    "en": "Ink and red",
+    "panel": "#1A1A1B",
+    "accent": "#FFFFFF"
+  },
+  {
+    "id": "rose",
+    "title": "Porselen ve gül kurusu",
+    "note": "Kırık beyaz zemin ve yumuşak, düşük doygunluklu kırmızı.",
+    "mode": "light",
+    "light": [
+      "#FCF8F6",
+      "#FFFEFD",
+      "#291F23",
+      "#68575C",
+      "#E4D6D4",
+      "#A14753",
+      "#FFFFFF",
+      "#F5E3E3"
+    ],
+    "dark": [
+      "#20191C",
+      "#2A2226",
+      "#FFF6F4",
+      "#D0BABB",
+      "#483439",
+      "#E6A3A9",
+      "#30191F",
+      "#3C272D"
+    ],
+    "en": "Porcelain and dusty rose",
+    "panel": "#502D37",
+    "accent": "#F6BEC6"
+  },
+  {
+    "id": "ember",
+    "title": "Antrasit ve soluk mercan",
+    "note": "Sıcak kırmızı, karanlık zeminde daha açık bir tona geçer.",
+    "mode": "dark",
+    "light": [
+      "#FAF8F7",
+      "#FFFFFF",
+      "#242224",
+      "#61595A",
+      "#E2DAD8",
+      "#A53D3A",
+      "#FFFFFF",
+      "#FFE7E3"
+    ],
+    "dark": [
+      "#1B1B1D",
+      "#252527",
+      "#FBF6F4",
+      "#C7BCBA",
+      "#413D3F",
+      "#F09A92",
+      "#281717",
+      "#3D2929"
+    ],
+    "en": "Anthracite and coral",
+    "panel": "#3A2627",
+    "accent": "#F09A92"
+  },
+  {
+    "id": "original",
+    "title": "Petrol ve nane",
+    "note": "Özgün görünüm. Koyu petrol özet yüzeyi ve nane vurgular.",
+    "mode": "light",
+    "light": [
+      "#F4F7F8",
+      "#FFFFFF",
+      "#152531",
+      "#556573",
+      "#E0E7E9",
+      "#006E60",
+      "#FFFFFF",
+      "#E6F7F3"
+    ],
+    "dark": [
+      "#0C1C23",
+      "#162932",
+      "#EDF6F7",
+      "#AEC1C8",
+      "#2D404A",
+      "#65E5C2",
+      "#082A32",
+      "#123C3B"
+    ],
+    "en": "Petrol and mint",
+    "panel": "#073A40",
+    "accent": "#65E5C2"
+  }
+]

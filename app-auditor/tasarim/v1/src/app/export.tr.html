@@ -1,0 +1,55 @@
+<style>
+  body:has(#center){overflow:auto;height:auto;background:#f4f7f8}
+  #studio{position:fixed;left:-4000px;width:1440px;height:960px;visibility:hidden}
+  #studio .phone{zoom:1!important;padding:0;border:0}
+  #studio .display{border-radius:0}
+  #studio .status,#studio .bottom{display:none!important}
+  #center{max-width:1160px;margin:auto;padding:24px;color:#152531}
+  #center header,#center nav,#center .actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+  #center header{justify-content:space-between;margin-bottom:24px} #center .previewLanguage select{border:0;width:auto;padding:4px}
+  #center a{color:#006e60;text-decoration:underline}
+  #center .layout{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
+  #center fieldset{min-width:0;background:white;border:1px solid #dce5e6;border-radius:14px;padding:18px;margin:0}
+  #center input:not([type=checkbox]),#center select{display:block;width:100%;min-width:0;border:1px solid #9eadaf;border-radius:7px;padding:9px;background:white}
+  #center summary{cursor:pointer;font-weight:650;padding:10px 0}
+  #center details details{margin-left:14px;border-top:1px solid #edf1f3}
+  #center input[type=checkbox]{accent-color:#006e60;width:17px;height:17px;vertical-align:middle;margin-right:8px}
+  #center .leaf{display:flex;align-items:center;gap:6px;padding:7px 0 7px 18px}
+  #center .leaf label{flex:1;cursor:pointer}
+  #center button{background:#e6f7f3;color:#006e60;border-radius:8px;padding:9px 12px;font-weight:600}
+  #center #start{background:#006e60;color:white}
+  #center button:disabled{opacity:.5}
+  #center .options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  #center .actions,#center p{margin:14px 0}
+  #center progress{width:100%;accent-color:#006e60}
+  #tree{max-height:65vh;overflow:auto}
+  #center [hidden]{display:none}
+  @media(max-width:760px){#center .layout{display:block}#tree{max-height:40vh}#center{padding:12px}}
+  @media(max-width:600px){
+    #center header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:14px}
+    #center header>div{font-size:12px}
+    #center header h1{font-size:18px}
+    #center header nav{grid-column:1/-1;font-size:12px;gap:10px}
+    #center .previewLanguage {margin:0;padding-inline:6px}
+    #center .leaf{flex-wrap:wrap;padding-left:4px}
+    #center .leaf label {flex-basis:100%}
+    #center fieldset {padding:12px}
+    #center .options{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #center select{max-width:100%}
+  }
+  </style><header><div><h1>{{stateIndex}}</h1>{{summary}}</div>{{language}}
+  <nav>{{versions}}
+  <a href="{{source}}" target="_blank">{{prototype}} ↗</a><a href="MASWE-Auditor.html?locale={{lang}}#print" target="_blank">PDF · v{{latest}} ↗</a></nav></header>
+  <div class="layout"><fieldset id="choices"><input id="findState" type="search" placeholder="{{findHint}}" aria-label="{{find}}">
+  <div class="actions"><button id="all">{{selectAll}}</button><button id="clear">{{flowReset}}</button><button id="expand">{{openGroups}}</button></div><div id="tree"></div></fieldset>
+  <div><fieldset id="settings"><h2>{{export}}</h2><p>{{exportHint}}</p><div class="options">
+  {{platform}}
+  {{theme}}
+  {{textScale}}
+  {{size}}
+  {{density}}
+  {{palette}}
+  {{batches}}
+  <label hidden id="customSize">{{batchSize}}<input id="count" type="number" min="1" max="{{limit}}" value="10"></label></div>
+  <p id="totals"></p><button id="start">{{download}}</button></fieldset>
+  <p role="status" id="msg"></p><progress hidden id="meter"></progress><div class="actions"><button hidden id="cancel">{{cancel}}</button><button hidden id="again">{{retry}}</button></div><div id="links"></div></div></div>

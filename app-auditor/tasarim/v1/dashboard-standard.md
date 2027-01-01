@@ -1,0 +1,25 @@
+# Ortak HTML dashboard standardı · 1.2.0
+
+Yeni ve mevcut tüm tam stüdyolarda geçerlidir. [Ortak CSS](src/core/styles/shell.css) dosyasını proje kaynağına al ve üreticide göm. Mevcut mimaride aynı ölçü ve davranışı sağlayan uyarlama yapabilirsin. Merkezi dosyaya çalışma zamanı bağlantısı kurma. Ürüne özgü logo, vurgu rengi, rol, palet, SDK ve örnek veri araçlarını koru. Telefonun ürün stillerini stüdyo stillerinden yalıt. Başka projeden veri kopyalama.
+
+## Yerleşim ve otomasyon sözleşmesi
+
+Aşağıdaki kod adları benzersiz data-studio değerleridir. Görünür metinleri ve erişilebilir adları merkezi katalogdan çevir. İşaretleri gerçek işlevsel öğelere koy. Gizli kopya veya test için farklı arayüz üretme.
+
+- shell içinde header ve etkin panel. Üstte 70 px çubukta solda brand (logo, ürün adı, Design Studio), ortada nav, sağda locale, versions ve export. nav içindeki işaretler tam sırayla prototype, screens, flows, scenarios, design-system, compare. Etkin sekme aria-selected=true ve alt çizgi taşır. Her sekme panel-<kimlik> alanını açar, diğer paneller gizlenir. Dar ekranda sekmeler ikinci satırda yatay kayabilir. Dil seçimi her zaman ilk bakışta erişilebilir olmalı.
+- Çok dilde locale, merkezi src/i18n/locales.json içindeki supported kodlarını option value olarak kullanan, klavyeyle erişilen etiketli select olmalı. Seçenekler kendi dilinde yazılır. Açılışta çevrilen içerikli bir örnek kullan. Dil değişiminde ekran, form, modal, platform ve tema korunur.
+- panel-prototype içinde workspace. Soldan sağa index, center, inspector. 1400 px ve üstünde 258 / esnek / 302 px, 1200–1399 arası 220 / esnek / 270 px. Yan paneller bağımsız kayar. 1200 altında iki panel başlangıçta kapalı, open-index ve open-inspector ile açılır, close-index ve close-inspector veya Escape ile kapanır. Odak açan denetime geri döner.
+- index içinde count, search, tree. Gerçek kayıtlardan dinamik sayım, gruplar, arama, seçili ekran ve durum vurgusu.
+- center içinde toolbar ve canvas. Araçlar sırasıyla android, ios, theme, reset, fullscreen, link. Noktalı nötr zeminde ortalanmış phone tüm çerçevesiyle sığar. Kaydırma telefonun içinde kalır. phone üzerinde lang, data-state (kalıcı durum ID), data-platform (android veya ios) gerçek görünümle eş zamanlı değişir.
+- inspector içinde viewport, narrow, standard, wide, font100, font150, font200, varsa palet ve ürün profilleri, state, favorite, response, user-flows ve varsa tasarım notları. Desteklenmeyen gerçek cihaz davranışını simülasyon olarak belirt.
+- Kabukta sistem fontu 14 px, bölüm başlığı 16 px/600, çizgi ikonlar 18–20 px, 8/16/24 px boşluk, 10 px köşe, 40 px kontrol yüksekliği, görünür klavye odağı ve tutarlı seçili/pasif durumlar kullan. Dar görünümde uzun çevirileri kesme.
+- Screens içinde State Explorer, Design System içinde Brand Kit ve Components bulunur. Scenarios gerçek kayıtlı sonuçları ve hata kurtarmayı çalıştırır. Versions, Export ve Compare için merkezi skill içindeki `references/studio.md` sözleşmesi geçerlidir. Veri eksikse nedenini ve kıyaslama durumunu göster.
+
+## Zorunlu doğrulama
+
+1. İlk yazmadan önce başlangıcı arşivle. Önce kaynak denetimleri, ardından geçici dizinde gerçek bağımsız index.html ve aynı kaynağın src/i18n/locales.json dosyasıyla aday oluştur. Farklı mimaride dil listesini merkezi kaynaktan otomatik dönüştür.
+2. Node ve Playwright gerekir. Playwright'ı proje geliştirme bağımlılıklarından veya NODE_PATH üzerinden çöz. Kurulu Chromium, Chrome veya CHROME_BIN kullan. Yerel örnek verilerle çalış. Betik dış HTTP isteklerini engeller.
+3. Skill kökünden python3 -B scripts/audit_dashboard.py DESIGN_ROOT çalıştır. JSON çıktısını evidence/dashboard-audit.json olarak sakla, çıkış kodunu koru. Geçici screenshots dizinini kalıcı sürüm kanıtlarına kopyala. Her tam derlemede ve CI'da sıfır dışı çıkış yayınlamayı durdurur. audit.py --release ayrıca aynı testi yeniden çalıştırır. Dağıtılan HTML hash'i denetlenen adayla aynı olmalı.
+4. Merkezi test 1920×1080, 1440×900, 1366×768, 1280×800, 1024×768, 768×1024 ve 390×844 üzerinde mod geçişlerini, taşmayı, panel ve telefon geometrisini, dar panel erişimini, ortak kontrollerin varlığını, platform işaretini, dil geçişini ve tarayıcı hatalarını sınar. Her dilde başlık ve her boyutta prototip görüntüsü alır.
+5. Ayrıca projeye özgü otomatik testleri üretici ve CI için zorunlu kıl. Arama, durum, favori, profil ve metin boyutunun gerçek etkisini, tema, sıfırlama, tam ekran, bağlantıdan geri yükleme, klavye, modal/form korunumu, akış ve hata kurtarma, sürüm açma, gerçek ZIP indirme ve karşılaştırmayı sınayıp kanıtla. Denetim işaretlerinin tek başına geçmesi işlev kanıtı sağlamaz.
+6. Aynı profil ve veride önce/sonra görüntülerini incele. Onaylı görsellerle otomatik regresyon karşılaştırması yap. İlk geçişte referans yoksa görsel incelemeden sonra başlangıç setini kaydet. Farkları kendiliğinden onaylama. Projede dashboard-standard.md, dashboard-checklist.md ve dashboard-audit.json veya eşdeğerlerinde sürümü, testleri ve PASS, FAIL, BLOCKED, N/A gerekçelerini tut. Eksik zorunlu kanıtta tamamlandı deme.

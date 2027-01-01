@@ -1,0 +1,1 @@
+registerScreen('control', () => question());

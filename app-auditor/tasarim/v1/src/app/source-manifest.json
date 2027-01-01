@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "template": "src/app/frame.html",
+  "screenRegistry": "src/app/screen-registry.json",
+  "semanticLocaleCatalogs": {
+    "tr": [
+      "src/i18n/catalogs/tr/common.json",
+      "src/i18n/catalogs/tr/archive.json",
+      "src/i18n/catalogs/tr/review.json",
+      "src/i18n/catalogs/tr/report.json"
+    ],
+    "en": [
+      "src/i18n/catalogs/en/common.json",
+      "src/i18n/catalogs/en/archive.json",
+      "src/i18n/catalogs/en/review.json",
+      "src/i18n/catalogs/en/report.json"
+    ]
+  },
+  "styles": [
+    "src/core/design-tokens.css",
+    "src/core/styles/base.css",
+    "src/core/styles/studio.css",
+    "src/core/styles/device.css",
+    "src/core/styles/components.css",
+    "src/features/review/styles.css",
+    "src/core/styles/kit.css",
+    "src/core/styles/palettes.css",
+    "src/core/styles/shell.css",
+    "src/core/styles/workspace.css"
+  ],
+  "scripts": [
+    "src/i18n/index.js",
+    "src/core/palette.js",
+    "src/app/runtime.js",
+    "src/core/components.js",
+    "src/features/archive/flow/archive.js",
+    "src/features/review/flow/review.js",
+    "src/features/report/flow/report.js",
+    "src/features/archive/screens/archive/view.js",
+    "src/features/archive/screens/create/view.js",
+    "src/features/review/screens/dashboard/view.js",
+    "src/features/review/screens/topics/view.js",
+    "src/features/review/screens/search/view.js",
+    "src/features/review/screens/planned/view.js",
+    "src/features/review/screens/scope/view.js",
+    "src/features/review/screens/control/view.js",
+    "src/features/review/screens/severity/view.js",
+    "src/features/review/screens/result/view.js",
+    "src/features/report/screens/report/view.js",
+    "src/features/review/screens/reset/view.js",
+    "src/features/archive/screens/delete/view.js",
+    "src/features/review/screens/scale/view.js",
+    "src/app/kit.js",
+    "src/app/scenarios.js",
+    "src/app/png.js",
+    "src/app/center.js",
+    "src/app/dialogs.js",
+    "src/app/dashboard/journeys.js",
+    "src/app/dashboard/explorer.js",
+    "src/app/dashboard/comparison.js",
+    "src/app/dashboard/shell.js",
+    "src/app/workspace.js",
+    "src/app/studio.js",
+    "src/app/palettes.js"
+  ],
+  "sourceTextMaps": [
+    "src/i18n/aliases/common.json"
+  ],
+  "studioLocaleCatalogs": {
+    "tr": "src/i18n/studio-tr.json",
+    "en": "src/i18n/studio-en.json"
+  }
+}

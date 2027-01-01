@@ -1,0 +1,6 @@
+{
+  "report.title.report": "Export report",
+  "report.report_file": "Markdown report",
+  "report.emptyReport": "No saved answers yet. The report will only include audit details.",
+  "report.reportScope": "Storage · {done} of {total} topics resolved"
+}

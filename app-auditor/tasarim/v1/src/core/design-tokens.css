@@ -1,0 +1,32 @@
+:root {
+  --ink: #181b21;
+  --muted: #555d6a;
+  --line: #d6dae0;
+  --edge: #76787f;
+  --surface: #fff;
+  --base: #f7f8fa;
+  --tint: #efefef;
+  --primary: #006e60;
+  --on-primary: #fff;
+  --soft: #e6f7f3;
+  --pass: #176144;
+  --fail: #b02331;
+  --warning: #855200;
+  --info: #555d6a;
+  --partial: #006e60;
+  --pending: #555d6a;
+  --text: Inter, system-ui, sans-serif;
+  --display: Manrope, Inter, sans-serif;
+  --mono: PlexMono, ui-monospace, monospace;
+  --gap: 8px;
+  --gutter: 16px;
+  --small: 12px;
+  --medium: 18px;
+  --large: 16px;
+  --touch: 48px;
+  --pill: 999px;
+  --ease: 150ms ease-out;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}

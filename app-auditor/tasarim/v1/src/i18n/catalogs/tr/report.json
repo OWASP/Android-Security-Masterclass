@@ -1,0 +1,6 @@
+{
+  "report.title.report": "Raporu dışa aktar",
+  "report.report_file": "Markdown raporu",
+  "report.emptyReport": "Henüz kayıtlı yanıt yok. Rapor yalnızca denetim bilgilerini içerir.",
+  "report.reportScope": "Depolama · {done} / {total} konu sonuçlandı"
+}

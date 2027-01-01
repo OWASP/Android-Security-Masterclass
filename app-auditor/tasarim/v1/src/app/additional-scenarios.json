@@ -1,0 +1,132 @@
+[
+  {
+    "id": "S80",
+    "screen": "archive",
+    "variant": 6,
+    "label": "Aynı hedef, farklı denetçi",
+    "prototypeRoute": "#archive/6",
+    "action": "Hedefi ve denetçiyi karşılaştır",
+    "expectedState": "İki kayıttan seçilenin özeti açılır.",
+    "file": "S80-archive-6.png"
+  },
+  {
+    "id": "S81",
+    "screen": "create",
+    "variant": 7,
+    "label": "Taslak saklama hatası",
+    "prototypeRoute": "#create/7",
+    "action": "Saklamayı yeniden dene",
+    "expectedState": "İki alan korunur ve tek taslak oluşur.",
+    "file": "S81-create-7.png"
+  },
+  {
+    "id": "S82",
+    "screen": "dashboard",
+    "variant": 7,
+    "label": "Eksik kanıta dönüş",
+    "prototypeRoute": "#dashboard/7",
+    "action": "Eksik kanıtı incele",
+    "expectedState": "Sonuçta eksik yanıtı doğrudan düzenle.",
+    "file": "S82-dashboard-7.png"
+  },
+  {
+    "id": "S83",
+    "screen": "topics",
+    "variant": 5,
+    "label": "Taslak filtresi",
+    "prototypeRoute": "#topics/5",
+    "action": "Tek taslağı aç",
+    "expectedState": "Taslağın not ve seçimi geri gelir.",
+    "file": "S83-topics-5.png"
+  },
+  {
+    "id": "S84",
+    "screen": "search",
+    "variant": 3,
+    "label": "Etkin konularda sonuç yok",
+    "prototypeRoute": "#search/3",
+    "action": "Etkin konu filtresini kapat",
+    "expectedState": "Arama terimi korunur ve planlanan konu listelenir.",
+    "file": "S84-search-3.png"
+  },
+  {
+    "id": "S85",
+    "screen": "scope",
+    "variant": 5,
+    "label": "Kapsam değişikliği hatası",
+    "prototypeRoute": "#scope/5",
+    "action": "Değişikliği yeniden dene",
+    "expectedState": "Onay tamamlanana kadar yanıtlar ve taslak korunur.",
+    "file": "S85-scope-5.png"
+  },
+  {
+    "id": "S86",
+    "screen": "control",
+    "variant": 21,
+    "label": "Taslak yazma hatası",
+    "prototypeRoute": "#control/21",
+    "action": "Saklamayı yeniden dene",
+    "expectedState": "Not, derece ve ek birlikte saklanır.",
+    "file": "S86-control-21.png"
+  },
+  {
+    "id": "S87",
+    "screen": "control",
+    "variant": 22,
+    "label": "Kanıtsız doğrulama",
+    "prototypeRoute": "#control/22",
+    "action": "Not alanına git",
+    "expectedState": "Geçerli not veya ek olmadan kayıt açılamaz.",
+    "file": "S87-control-22.png"
+  },
+  {
+    "id": "S88",
+    "screen": "result",
+    "variant": 8,
+    "label": "Bulgu ve eksik kanıt",
+    "prototypeRoute": "#result/8",
+    "action": "Eksik kanıtı incele",
+    "expectedState": "Bulgu korunurken eksik yanıt düzenlenir.",
+    "file": "S88-result-8.png"
+  },
+  {
+    "id": "S89",
+    "screen": "report",
+    "variant": 5,
+    "label": "Henüz yanıt yok",
+    "prototypeRoute": "#report/5",
+    "action": "Rapor içeriğini gözden geçir",
+    "expectedState": "Yanıt bulunmadığı onaydan önce görülür.",
+    "file": "S89-report-5.png"
+  },
+  {
+    "id": "S90",
+    "screen": "reset",
+    "variant": 3,
+    "label": "Bekleyen taslakla sıfırlama",
+    "prototypeRoute": "#reset/3",
+    "action": "Sıfırlamayı iptal et",
+    "expectedState": "Yanıt, not ve ek yerinde kalır.",
+    "file": "S90-reset-3.png"
+  },
+  {
+    "id": "S91",
+    "screen": "delete",
+    "variant": 3,
+    "label": "Taslaklarla silme",
+    "prototypeRoute": "#delete/3",
+    "action": "Hedefi ve taslak sayısını karşılaştır",
+    "expectedState": "İptal edilirse seçilen denetim ve taslakları korunur.",
+    "file": "S91-delete-3.png"
+  },
+  {
+    "id": "S92",
+    "screen": "archive",
+    "variant": 7,
+    "label": "Uygulama dili",
+    "prototypeRoute": "#archive/7",
+    "action": "Uygulama dilini değiştir",
+    "expectedState": "Seçili dil işaretlenir. Arşiv, tüm kayıtlar ve form taslakları korunur.",
+    "file": "S92-app-language.png"
+  }
+]

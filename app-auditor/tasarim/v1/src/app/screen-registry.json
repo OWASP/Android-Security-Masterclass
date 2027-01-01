@@ -1,0 +1,251 @@
+{
+  "count": 14,
+  "screens": [
+    {
+      "id": "archive",
+      "feature": "archive",
+      "label": "Yerel denetimler",
+      "icon": "archive",
+      "states": [
+        "Arşiv",
+        "İlk kullanım",
+        "Yükleniyor",
+        "Okuma hatası",
+        "Yeni denetim taslağı",
+        "Silme başarılı",
+        "Aynı hedef, farklı denetçi",
+        "Uygulama dili"
+      ],
+      "viewPath": "src/features/archive/screens/archive/view.js",
+      "flowPath": "src/features/archive/flow/archive.js",
+      "titleKey": "archive.title.archive"
+    },
+    {
+      "id": "create",
+      "feature": "archive",
+      "label": "Yeni denetim",
+      "icon": "file-plus",
+      "states": [
+        "Boş form",
+        "Dolu form",
+        "Kayıt hatası",
+        "Eksik alanlar",
+        "Çıkış kararı",
+        "Bilgileri düzenle",
+        "Taslağa dönüş",
+        "Taslak saklama hatası"
+      ],
+      "viewPath": "src/features/archive/screens/create/view.js",
+      "flowPath": "src/features/archive/flow/archive.js",
+      "titleKey": "archive.title.create"
+    },
+    {
+      "id": "dashboard",
+      "feature": "review",
+      "label": "Denetim özeti",
+      "icon": "layout-dashboard",
+      "states": [
+        "Devam ediyor",
+        "Yeni denetim",
+        "Sonuçlandı",
+        "Kayıt bilgileri",
+        "Yeni kayıt başarılı",
+        "Taslakla devam",
+        "Bilgiler güncellendi",
+        "Eksik kanıta dönüş"
+      ],
+      "viewPath": "src/features/review/screens/dashboard/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.dashboard"
+    },
+    {
+      "id": "topics",
+      "label": "Konu listesi",
+      "icon": "list-checks",
+      "states": [
+        "Depolama",
+        "Planlanan alan",
+        "Boş filtre",
+        "Taslak ve kayıtlı ilerleme",
+        "Taslak saklandı",
+        "Taslak filtresi"
+      ],
+      "feature": "review",
+      "viewPath": "src/features/review/screens/topics/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.topics"
+    },
+    {
+      "id": "search",
+      "label": "Konu ara",
+      "icon": "search",
+      "states": [
+        "Tüm konular",
+        "Kodla arama",
+        "Sonuç yok",
+        "Etkin konularda sonuç yok"
+      ],
+      "feature": "review",
+      "viewPath": "src/features/review/screens/search/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.search"
+    },
+    {
+      "id": "planned",
+      "label": "Planlanan konu",
+      "icon": "calendar-days",
+      "states": [
+        "Konu bilgisi"
+      ],
+      "feature": "review",
+      "viewPath": "src/features/review/screens/planned/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.planned"
+    },
+    {
+      "id": "scope",
+      "feature": "review",
+      "label": "Kapsam kararı",
+      "icon": "scan-line",
+      "states": [
+        "İlk adım",
+        "Gerekçe eklendi",
+        "Uyumsuz kayıt",
+        "Kapsam değişikliği",
+        "Sıfırlama başarılı",
+        "Kapsam değişikliği hatası"
+      ],
+      "viewPath": "src/features/review/screens/scope/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.scope"
+    },
+    {
+      "id": "control",
+      "feature": "review",
+      "label": "Kanıt ve karar",
+      "icon": "clipboard-list",
+      "states": [
+        "Bekliyor",
+        "Not eklendi",
+        "Dosya eklendi",
+        "Geçersiz dosya",
+        "Kayıt hatası",
+        "Karar seçildi",
+        "Not gerekiyor",
+        "Çıkış kararı",
+        "Taslak geri yüklendi",
+        "Yanıtı düzenle",
+        "Değişiklik hazır",
+        "Düzenleme iptal edildi",
+        "Kayıt başarılı",
+        "Kaydediliyor",
+        "Derece seçildi",
+        "Ek kaldırıldı",
+        "Dosya seçimi iptal edildi",
+        "Düzenlemeden vazgeç",
+        "Güncelleme hatası",
+        "Kanıt yetersiz seçildi",
+        "Ek ile doğrulama",
+        "Taslak yazma hatası",
+        "Kanıtsız doğrulama"
+      ],
+      "viewPath": "src/features/review/screens/control/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.control"
+    },
+    {
+      "id": "severity",
+      "feature": "review",
+      "label": "Önem derecesi",
+      "icon": "sliders-horizontal",
+      "states": [
+        "Derece seçimi",
+        "Seçim iptal edildi"
+      ],
+      "viewPath": "src/features/review/screens/severity/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.severity"
+    },
+    {
+      "id": "result",
+      "feature": "review",
+      "label": "Konu sonucu",
+      "icon": "file-check",
+      "states": [
+        "Bulgu",
+        "Doğrulandı",
+        "Kanıt eksik",
+        "Kapsam dışı",
+        "Kanıt kopyası",
+        "Yanıt güncellendi",
+        "Kopyalama hatası",
+        "Kopyalama başarılı",
+        "Bulgu ve eksik kanıt"
+      ],
+      "viewPath": "src/features/review/screens/result/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.result"
+    },
+    {
+      "id": "report",
+      "feature": "report",
+      "label": "Raporu dışa aktar",
+      "icon": "file-output",
+      "states": [
+        "Onay",
+        "Kaydedildi",
+        "Yazma hatası",
+        "İptal edildi",
+        "Taslak hariç",
+        "Henüz yanıt yok"
+      ],
+      "viewPath": "src/features/report/screens/report/view.js",
+      "flowPath": "src/features/report/flow/report.js",
+      "titleKey": "report.title.report"
+    },
+    {
+      "id": "reset",
+      "feature": "review",
+      "label": "Konuyu sıfırla",
+      "icon": "rotate-ccw",
+      "states": [
+        "Onay",
+        "Sıfırlama hatası",
+        "İptal edildi",
+        "Bekleyen taslakla sıfırlama"
+      ],
+      "viewPath": "src/features/review/screens/reset/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.reset"
+    },
+    {
+      "id": "delete",
+      "feature": "archive",
+      "label": "Denetimi sil",
+      "icon": "trash",
+      "states": [
+        "Onay",
+        "Silme hatası",
+        "İptal edildi",
+        "Taslaklarla silme"
+      ],
+      "viewPath": "src/features/archive/screens/delete/view.js",
+      "flowPath": "src/features/archive/flow/archive.js",
+      "titleKey": "archive.title.delete"
+    },
+    {
+      "id": "scale",
+      "label": "8 alan · 78 konu",
+      "feature": "review",
+      "icon": "layers",
+      "states": [
+        "Tam kapsam örneği",
+        "Açık konular",
+        "Bulgular"
+      ],
+      "viewPath": "src/features/review/screens/scale/view.js",
+      "flowPath": "src/features/review/flow/review.js",
+      "titleKey": "review.title.scale"
+    }
+  ]
+}

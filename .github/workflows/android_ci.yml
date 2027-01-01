@@ -44,3 +44,46 @@ jobs:
 
       - name: Assemble :common & :app-secure APK
         run: ./gradlew :common:assembleDebug :app-secure:assembleDebug --no-daemon
+
+  verify_auditor_studio:
+    name: MASWE Auditor Design Studio
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned dashboard audit package
+        env:
+          PACKAGE_URL: ${{ vars.PDS_ARCHIVE_URL }}
+          PACKAGE_SHA: ${{ vars.PDS_ARCHIVE_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$PACKAGE_URL" == https://* || ! "$PACKAGE_SHA" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::error::Configure the central Product Design Studio archive URL and SHA-256."
+            exit 1
+          fi
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' "$PACKAGE_URL" -o "$RUNNER_TEMP/pds.zip"
+          printf '%s  %s\n' "$PACKAGE_SHA" "$RUNNER_TEMP/pds.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/pds.zip" -d "$RUNNER_TEMP/pds"
+          echo "STUDIO_AUDIT=$RUNNER_TEMP/pds/scripts/audit.py" >> "$GITHUB_ENV"
+      - name: Install browser dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit playwright@1.61.1
+          echo "NODE_PATH=$RUNNER_TEMP/browser/node_modules" >> "$GITHUB_ENV"
+          python3 -m pip install Pillow
+      - name: Verify temporary studio, downloads, release graph and distributed HTML
+        run: node app-auditor/tasarim/v1/release-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maswe-studio-audit
+          path: app-auditor/build/studio-evidence/
+          if-no-files-found: error

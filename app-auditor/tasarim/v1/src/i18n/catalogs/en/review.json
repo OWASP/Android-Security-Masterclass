@@ -1,0 +1,21 @@
+{
+  "review.title.dashboard": "Audit overview",
+  "review.title.topics": "Topics",
+  "review.title.search": "Search topics",
+  "review.title.planned": "Planned topic",
+  "review.title.scope": "Scope",
+  "review.title.control": "Evidence and decision",
+  "review.title.severity": "Severity",
+  "review.title.result": "Topic result",
+  "review.title.reset": "Reset topic",
+  "review.title.scale": "Full catalog",
+  "review.available": "Storage audit",
+  "review.plannedGroup": "Planned domains",
+  "review.activeOnly": "Available topics only",
+  "review.decisionHelp": "Go to note",
+  "review.searchCount": {
+    "one": "{count} result",
+    "other": "{count} results"
+  },
+  "review.answerCode": "Q{index}"
+}

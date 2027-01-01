@@ -1,0 +1,627 @@
+{
+  "version": "1.5",
+  "baseline": "../versions/1.4/sources.json",
+  "skillVersion": "1.2.0",
+  "files": [
+    {
+      "path": ".github/workflows/android_ci.yml",
+      "sha256": "0bda659e84f4938e0efff7dc40d00b585d6dfaab0733d1fcee3d4a434c54ff59",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/src/main/res/values/audit_ui.xml",
+      "sha256": "a9b5d826e58785e89b1cd5b2ace11838c343bc701ece28f52ce74aeef5e72a58",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/src/main/res/values/strings.xml",
+      "sha256": "8d00c6934f577deafd4a12a3c54b1d8b6d218ac3f6a57448595415b040a14558",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/src/main/res/values-tr/audit_ui.xml",
+      "sha256": "38d61ae314c1f938316ecf52d4de5e7848bc1d4da066d9735ad56acdcaccf955",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/src/main/res/values-tr/strings.xml",
+      "sha256": "da716464a9c342fcb739a883926823c5d369d13d35c9c3fccc3056c7ce1e785c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/src/main/res/xml/locales_config.xml",
+      "sha256": "f60d4c3519f5dbfafcc81efee9196326a9113115c8010ffddff379bf0d6337ee",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/Export-v1.0.html",
+      "sha256": "21b703b70b966b730a1222cc37999b783b71f6708bcd58bd8c4a2bd1e5954293",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/Export-v1.1.html",
+      "sha256": "9abf621bd199e4ea982bbb10a36bdf40c4572c07df6b20ae463f98239153e52a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/Export-v1.2.html",
+      "sha256": "4d60f39e68937ed7f586aa58875a427d50fcf66c52e6b50dcdb5b2cbe062a8e1",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/Export-v1.3.html",
+      "sha256": "0b38975e069f53ab7529356f3f0823e9fdc29eb3a8b0241460cc47a3c1b3906e",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/Export-v1.4.html",
+      "sha256": "8774dc7c13e18fab54cd3eb1fe9069633e55406622da35d9b22232dcc072d01c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/MASWE-Auditor-v1.0.html",
+      "sha256": "ce0c6eaaf1476ebb6643b51e4a4051c5b639ebfc6d5924720a589fa4ac6475d8",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/MASWE-Auditor-v1.1.html",
+      "sha256": "07decef7b6c2497fc6ac81fc89ad444784740f8fbe75a60157ef948b6682c1ab",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/MASWE-Auditor-v1.2.html",
+      "sha256": "1831c215f9c75285d358afde91878538807f91055a4a879c7235997922067c10",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/MASWE-Auditor-v1.3.html",
+      "sha256": "0b38975e069f53ab7529356f3f0823e9fdc29eb3a8b0241460cc47a3c1b3906e",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/MASWE-Auditor-v1.4.html",
+      "sha256": "8774dc7c13e18fab54cd3eb1fe9069633e55406622da35d9b22232dcc072d01c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/MASWE-Auditor.html",
+      "sha256": "e0c18fb5943ae193f3078c8acc157116ece87b935747464bee34d4a90bc0c65a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/Paletler.html",
+      "sha256": "c953b6be18b829e49625e0ac149810faccac872c37ee81a62231eb8f7b3c82f0",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/android-state-matrix.json",
+      "sha256": "4a9ea3c1e7c8d039e4008347d732edc4235b2a0845679cc949ad35d848eb7dcc",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/bundle.mjs",
+      "sha256": "d7db6efbde11942277d8a48c5d7c31f1568647af22815e41daef68bc5e3ce86d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/check-export.cjs",
+      "sha256": "7f1e1dbea6bf13529418feefbad3ef9ec5b28b8bd028e28e0703641c6addc152",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/dashboard-checklist.md",
+      "sha256": "f22e82e9cb06f814fcf63afc0f3ba7f758f34e0e1da9b1007b9392d6619c15ed",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/dashboard-standard.md",
+      "sha256": "6bf0d973ba1d2274f5914077f21bad978e1e3473b505abfd1a3b0fdb19e1962a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/mobile-reference-v1.3.json",
+      "sha256": "b00ce92fd96515a24eae025c550b27013b7804e66090f82fc986e905a9162944",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/new-version.mjs",
+      "sha256": "1ef4f7c3ba2a749cd46d9259afe7f505f6267f324b9ff27378a7e8f8afaffe38",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/release-check.mjs",
+      "sha256": "038d75ea055eb915746fe8bc0f5fcfaaeebfa6d8fe355427be29440a4661a2ab",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/additional-scenarios.json",
+      "sha256": "caded0bf39091d40b947bf89b9c3faf10f54d00cfb18e6c2579eae1881d953ef",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/center.js",
+      "sha256": "bfb3eb27d90fb7d736edb133cacf77e24b092c91277aab4de49670e74cc3d671",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/dashboard/comparison.js",
+      "sha256": "38f6f1bb38dae72001c8cbb39ca503e0a1879fc85690cf01232c44fd286188df",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/dashboard/explorer.js",
+      "sha256": "9316d3cc8cdd0730b0b2e45576df6d5d5752522135c82c134c579e619802f912",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/dashboard/journeys.js",
+      "sha256": "8747b37cf8d61d07ad3cf5809836b61798252ec7de3325d948a0588a20f76d00",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/dashboard/shell.js",
+      "sha256": "444771ce0e179a71c663bf428d1bd47c8e9f0f58b153acf537d27976faf7ddf4",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/dialogs.js",
+      "sha256": "258590e814717bee55c1c3df060d6f6c42a2852d9d8b4b89d04d3d007074ad11",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/export.tr.html",
+      "sha256": "329fc41ae402a49e5d8c77041813b586666af4998d41e073fb94453122a810b2",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/frame.html",
+      "sha256": "4454f1f97e4188e6e9ff72b1fd23e85ae775135b6b2449bb4575c7233af0e245",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/kit.js",
+      "sha256": "e65e33d47ed1ccf0ebf20ef8350ac626ed9f274dcdec4d719e3db82fbdd2bb3a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/palettes.js",
+      "sha256": "c128aed7ae65cb4f40f9875d3e32460fcead4d96459b4512c23cea23f4b30f66",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/png.js",
+      "sha256": "13ac2ea9f6e739cd3493da4fdb7fc1f4ae9ca7b5556ae99f58448df66d792c1d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/runtime.js",
+      "sha256": "553a561991e487994ca1ac63f8f9e87d856ee585ccb630b7073bc8c98a9ea996",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/scenarios.js",
+      "sha256": "6276451ff6a15a56a4113cb69e94e9e4c5d81e667b191dc3d496c32294a3043d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/screen-registry.json",
+      "sha256": "b31457bd57dd2b02d75083d157c121a2c83a9783694e662b706ac2f7a2b3dafa",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/source-manifest.json",
+      "sha256": "f788d45f2296518bf09b1a12a572dcaa7d88013b9476a4aade05e6fa30e20a6c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/studio.js",
+      "sha256": "f1db31baa4d155db6750ac2044a9bdea5dd223f5f73259521632eaa07c16adc2",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/app/workspace.js",
+      "sha256": "f35f27a1eff45eb8a646261bce066001814494b7c87baef4066c466471e83051",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/PlexMono-LICENSE",
+      "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/PlexMono-latin-ext.woff2",
+      "sha256": "eb96eeb5e0e2cee8b181fd4812cc83f8dc9b84dfa3a08f482625a087bb527b09",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/PlexMono-latin.woff2",
+      "sha256": "4ae77c15808b998b83d3927645b467fd8e6da04a11394f33477a37dac67a99fd",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/PlexSans-LICENSE",
+      "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/PlexSans-latin-ext.woff2",
+      "sha256": "6dd14259e07ed6664456942f81b98ba0c6db825cbaef135d94d4a2d67bcb81f3",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/PlexSans-latin.woff2",
+      "sha256": "f73bf76f7840864eaa773ab7fae992d8e5abb013d294ca6d4a9c270822827f16",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/inter-LICENSE",
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/inter-latin-ext.woff2",
+      "sha256": "35b75a84a2e9c82874ad9829b1248b70c939fe440f1a57658ba3c0843ceb9d29",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/inter-latin.woff2",
+      "sha256": "6b956daf69c81a610264f0898ea5ba954398ce3459d3bf20e17cfb2ebfd67258",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/lucide-LICENSE",
+      "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/lucide.json",
+      "sha256": "08c9818335f78554897b0461e5663f2d58db27698ae66ee47edafb60d137c2ef",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/manrope-LICENSE",
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/manrope-latin-ext.woff2",
+      "sha256": "e6764cc24e3edebb21b0d01d20bde9687fa1724c07be27c43f242645dce5b11c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/manrope-latin.woff2",
+      "sha256": "8f0d4877beac82c6ff9ebc3ea7192e5e711aec7dd6dce36fb82f1461544c4a46",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/assets/mark.svg",
+      "sha256": "6f1019ca3974833abb7f47a6601d75fe1e13ea8b57718f4c72fe978c8f729119",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/components.js",
+      "sha256": "d744735664188e2cf4a3d6e1db72e5c498950f196455aaa2686051f6563eaeed",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/design-tokens.css",
+      "sha256": "a83ffcf5eceda7b68c610056c0319b29d3ef97bb4d27e5e193712fcd2f551aee",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/palette.js",
+      "sha256": "376e80b43bbdc3b441726d537c97e663b6800ecbce96ce56caf323ba7ae053f9",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/palettes.json",
+      "sha256": "b1909b2c1c4c72ee685a7768447c65a1121181512f5780aa021ec60db2ca4694",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/base.css",
+      "sha256": "de98eb6cec490589094141308c987f06095fa0c6335a890f30648d11c3220d2a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/components.css",
+      "sha256": "c12c7aad5258da75b2e44ac37226fec2da5f974a7f2a06e663960e39e1a7c6df",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/device.css",
+      "sha256": "d3313d46175a3cd589a638697cb430ff5b449c36a72005123b29403a85853070",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/kit.css",
+      "sha256": "e44f61c6d5a058739c07f6ab0fccfc2969b611498defca19a56c8d46b85cf86e",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/palettes.css",
+      "sha256": "b04560ed4242815a49c46dc690a0bd0d0333f6290722af6d6178503a060d71a4",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/shell.css",
+      "sha256": "ad2d785b597949403a866287e3aa1a74eee4ee819e9c28ad65fa27be9fff1885",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/studio.css",
+      "sha256": "f43770b3d2aef5f9901caaaddbb0251aab2f84486c24d7e962e8b72b16ab3d1f",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/core/styles/workspace.css",
+      "sha256": "1a22acc33853aa65924e2f29f046bd63faf93ae19691bd5fce1b52e92a843842",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/archive/flow/archive.js",
+      "sha256": "167d35eb119b7c635f6b0b65d7dee8575d222d219ec83a817ed4b9c1b79e4e3e",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/archive/screens/archive/view.js",
+      "sha256": "71d90326e47d017531812c150862c78154e46acfa4fc3cf8765d66302d04fca2",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/archive/screens/create/view.js",
+      "sha256": "63435ce685f49f9123e88672d7c89bff94e512aae5061576a66d9efbbc03532a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/archive/screens/delete/view.js",
+      "sha256": "ab49df3a6d085c9cc7450a721420037ca8f134b5fdab243f03a441c42b44a52e",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/report/flow/report.js",
+      "sha256": "34d4084d1e25c4ae64e2888fc2df310f8c5bc152165a2667b653278e994ea95b",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/report/screens/report/view.js",
+      "sha256": "e5774c63e224b677820411d5bd2b376c6954e9fd43d9315bbda7816919fb7b23",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/flow/review.js",
+      "sha256": "130ad40a78a370aa723b4988852dbc3c2bd874e661ee9218159a27060c63c3cc",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/control/view.js",
+      "sha256": "6273687799ee0b43c03e470db0b56ab4d48c15df5a8bf27d9c98a0944a213a56",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/dashboard/view.js",
+      "sha256": "fc88cb3e95b5ef270fa9de3b8623fcac857f7dfeb201c160409c444262c5c3ca",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/planned/view.js",
+      "sha256": "dbbdf0f6359bdcd3757a5cbb89d08622b33d1bb7e1eef19a6a698eb5994f2cc9",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/reset/view.js",
+      "sha256": "f1215dcb541028397edce943b079856d513ec6aeab3ab07c005b925646348d76",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/result/view.js",
+      "sha256": "0016443b59e6cac18d4ec3227c7ef44029a0e65a2c86b0489d1b165a56002ea5",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/scale/view.js",
+      "sha256": "4cf3f7070fd047ec89cdf9b2fb0b5dcb9df2b48fa367cfa5dcca998a24ffbc7a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/scope/view.js",
+      "sha256": "70836512fdd75757b9fb053941348c9c7010945cb4d77b252e777c464fcc3d57",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/search/view.js",
+      "sha256": "d21024c7f4deabb6fbde13c17f2198433dbd2fb2fba469205f6f277e72a80e87",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/severity/view.js",
+      "sha256": "a61993a6232d99a242aaddc652c5f26bc06f7d72600823ece80f1f0bf85916b3",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/screens/topics/view.js",
+      "sha256": "bcc4e82342b173c92f5dfa8c8b90b105596d83a5ccceb74c9f8ae428f2e9a667",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/features/review/styles.css",
+      "sha256": "64f2e206d467adc9ea90f91759998b7410265bf10c637efb50c53eb357ad585a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/aliases/common.json",
+      "sha256": "2c47adeb29df0fc596072cfbbce0332852b9dab4d38b46bf9070a15af515bd0f",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/en/archive.json",
+      "sha256": "09ff05cb812959dbf8d8f91695fc7687f754ab488ad4b4ef9eeaf466c026342f",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/en/common.json",
+      "sha256": "8ec146d85730aa301b18addc945dbe41ceb7a1c733945f98660df969e64f25d1",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/en/report.json",
+      "sha256": "3557339f5ace7c175c1629cd9fcb6622771b98b55a689f0502a22a688efeef36",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/en/review.json",
+      "sha256": "8f994d3d1356dd2b1ee0ea199fc57b276d65cd06eab8d43c61bd5663100479da",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/tr/archive.json",
+      "sha256": "35f642899e3990644a7b7703b896e942839c618840da2dbd2b9122639c20263d",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/tr/common.json",
+      "sha256": "12d2e7fe6a439f8f2b3619dedc89a166a7485bf55854eca62fdd73df92bfa2cc",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/tr/report.json",
+      "sha256": "d96ceb96628fdd62f2bd531dd421ce4456e2f475c90f32a1acb4162fffc53991",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/catalogs/tr/review.json",
+      "sha256": "58e78d247af516f7a57836b49a4401c49131790a9da7f44f6bcb7886b56bc572",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/comparison-en.md",
+      "sha256": "5f44807db037e2d278b659d891982a1ac5e4b6883f7dde2c48b30bdc6a1faecb",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/index.js",
+      "sha256": "86e1865599e83eeb520e5c03809d4e2f71329ebdf0973197e50b76065dad6014",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/locales.json",
+      "sha256": "a3c506be55012185363c4e12b805ecb85f2b78022f7c1ab6366095f8b40eb7f7",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/studio-en.json",
+      "sha256": "faf90bac1de8940b040c3dd17d8f8e71f9edb49645bf31e87b2aef42c72154c1",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/studio-tr.json",
+      "sha256": "5755683d106fec792e3df16ee0d9b98aa47a5ada35c3af9742cf6395ec83fbb8",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/src/i18n/topics-tr.json",
+      "sha256": "18f1a68deacf5f7b6cf04ac89c15ca76dfe3c4d0c022b15ea57d69ca9bf6a91e",
+      "section": "Locale and display copy"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/trace-studio.cjs",
+      "sha256": "2d3778e5e9c89fb931e6353b718272f69cf0baee6d2f658d869bf3ab0f8bab5c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify-comparison.cjs",
+      "sha256": "fce9ff00ae6d73a6bd9c74490df4f3d0c5c83a5693b20f0df7851f6419da2aee",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify-dashboard.cjs",
+      "sha256": "cecd11a1d5a93572755f7d1a4484f1646a6ce1d8d9b2f5b245dbd32cdde5989a",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify-journeys.cjs",
+      "sha256": "a472e6911b8d8284d85a7c38cff103b43633469006286ae0bcfcbf92ebee1167",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify-language.cjs",
+      "sha256": "36b8e41714f748afd814f4cccef843a5e38cea93ef4645ba4f8379380bb94f79",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify-packages.py",
+      "sha256": "f604adb464db71664c507abcd0b3d31420db034b1220fda89939e49dd566f8bd",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify-studio-copy.cjs",
+      "sha256": "f8f2fbabdc096a9c9d4619a83f9e28799c4b0cbc802cab75ebfcaaa2907def6f",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/v1/verify.cjs",
+      "sha256": "2cc9a520c779a4ddaf66088d105e9a05c5dd57dcc9af4f3002b12812d0568c90",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "app-auditor/tasarim/versions.json",
+      "sha256": "c48b5e09b667809868880c350a10dab66c90f058967672f8432cda887085367d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/java/com/hasantuncay/mobsec/common/models/DashboardRegistry.kt",
+      "sha256": "9ab938cca5a335dc3e52c4251e54694d37413e6aed9cd008b61bb18709acd1d8",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings.xml",
+      "sha256": "e679fa90c249a4a56d22859a5230f7141f36c78bba7ca2d0f048dc2d773bcf31",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_auth.xml",
+      "sha256": "871f5206347dfd1f983403af548c86721d1b470b2238704c5df6a059e618ec79",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_code.xml",
+      "sha256": "0e71ad2537c7213a1e1ec172c96347b598de37e35192a526498cbe568b8e452c",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_crypto.xml",
+      "sha256": "c24997041d0d016811ae24787af3fafd6096905120ece8da4fd6d2fce01c18c8",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_network.xml",
+      "sha256": "9006274f1c4462dd6da46290d600142acae77f21cf822c9acbc409209640bdd2",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_platform.xml",
+      "sha256": "9035338e6e7280ee207259114331c62f3d06034961985cb7cf481f62b7b9fdd1",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_privacy.xml",
+      "sha256": "e85d2c5de8fdffbf792ebd1a165260a91bfabd0e9662b4708bb872238f7a6ad7",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_resilience.xml",
+      "sha256": "0e82d6265865f77e9d009dc9e9d46fa5c067cab86da2473281dd402894faaf7f",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "common/src/main/res/values/strings_storage.xml",
+      "sha256": "10f24303c955a2df78063c8ce9b9a56ab452c766e29f9a5553fa5dd299673d4d",
+      "section": "Build, state, UI, data and release gates"
+    },
+    {
+      "path": "core-auditor/src/commonMain/kotlin/com/hasantuncay/mobsec/core/auditor/data/StorageAuditorTrees.kt",
+      "sha256": "7a9acea87d32f24d2a0e4579214d28fb36f993b55d3e916f74e082e8e4b720ce",
+      "section": "Build, state, UI, data and release gates"
+    }
+  ]
+}

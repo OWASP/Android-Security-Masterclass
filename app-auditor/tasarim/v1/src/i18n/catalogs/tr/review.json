@@ -1,0 +1,20 @@
+{
+  "review.title.dashboard": "Denetim özeti",
+  "review.title.topics": "Konu listesi",
+  "review.title.search": "Konu ara",
+  "review.title.planned": "Planlanan konu",
+  "review.title.scope": "Kapsam kararı",
+  "review.title.control": "Kanıt ve karar",
+  "review.title.severity": "Önem derecesi",
+  "review.title.result": "Konu sonucu",
+  "review.title.reset": "Konuyu sıfırla",
+  "review.title.scale": "8 alan · 78 konu",
+  "review.available": "Depolama denetimi",
+  "review.plannedGroup": "Planlanan alanlar",
+  "review.activeOnly": "Yalnızca etkin konular",
+  "review.decisionHelp": "Nota git",
+  "review.searchCount": {
+    "other": "{count} sonuç"
+  },
+  "review.answerCode": "K{index}"
+}

@@ -1,0 +1,265 @@
+.ib,
+.text-btn,
+.btn,
+.choice,
+.outline,
+.ref,
+.filter {
+  min-height: var(--touch);
+  color: var(--primary);
+  font-size: 0.92em;
+  font-weight: 620;
+}
+.ib {
+  min-width: var(--touch);
+  border-radius: 50%;
+  color: var(--ink);
+}
+.text-btn {
+  padding: 0 8px;
+}
+.btn,
+.outline {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: var(--pill);
+}
+.btn {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn:focus-visible {
+  outline-color: var(--on-primary);
+  outline-offset: -5px;
+}
+.outline {
+  border: 1px solid var(--edge);
+}
+.danger {
+  background: #ae293a;
+  color: white;
+}
+.red {
+  color: var(--fail);
+}
+.box,
+.sections,
+.choices {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--medium);
+  overflow: hidden;
+}
+.box {
+  padding: 16px;
+}
+.record,
+.answer {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+}
+.record strong {
+  color: var(--primary);
+  white-space: nowrap;
+}
+.record b {
+  font-size: 1.14em;
+  font-family: var(--display);
+}
+.record .between:last-child {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.choice,
+.section {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 14px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.choice + .choice {
+  border-top: 1px solid var(--line);
+}
+.choice svg,
+.choice.selected {
+  color: var(--primary);
+}
+.choice.selected {
+  background: var(--soft);
+}
+.tile {
+  height: 40px;
+  width: 40px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--small);
+  background: var(--soft);
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.centered {
+  padding: 32px 14px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+}
+.centered .tile {
+  height: 64px;
+  width: 64px;
+  border-radius: 20px;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #12121380;
+  z-index: 2;
+  animation: show var(--ease);
+}
+.sheet {
+  background: var(--base);
+  width: calc(100% - 40px);
+  padding: 20px 20px 12px;
+  max-height: 94%;
+  overflow: auto;
+  gap: 14px;
+  border-radius: 24px;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.sheet h2 {
+  font-size: 1.17em;
+}
+.sheet p {
+  font-size: 0.96em;
+}
+.sheet .ib {
+  margin-right: -8px;
+}
+.alert,
+.advice,
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px;
+  font-size: 0.875em;
+  border-radius: var(--small);
+  background: var(--soft);
+  color: var(--primary);
+}
+.advice p {
+  color: var(--ink);
+  margin-top: 4px;
+}
+.alert {
+  background: color-mix(in srgb, var(--fail) 9%, var(--surface));
+  color: var(--fail);
+}
+.notice {
+  margin: 0 var(--gutter) 8px;
+  align-items: center;
+  padding-block: 2px;
+}
+.notice .ib {
+  margin-left: auto;
+}
+.busy {
+  position: absolute;
+  inset: 0;
+  background: #061e304d;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+}
+.busy > div {
+  padding: 18px 24px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+.busy svg {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.94em;
+  font-weight: 600;
+}
+.field small {
+  font-weight: 400;
+}
+input,
+textarea {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--small);
+  width: 100%;
+  padding: 14px;
+  font-weight: 400;
+  min-width: 0;
+  resize: vertical;
+  font-size: 1em;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+[aria-invalid='true'] {
+  border-color: var(--fail);
+}
+@media (hover: hover) {
+  .choice:hover,
+  .ib:hover,
+  .section:hover,
+  .record:hover,
+  .outline:hover,
+  .text-btn:hover {
+    background: var(--tint);
+  }
+  .btn:hover {
+    opacity: 0.9;
+  }
+}
+.scrim {
+  grid-template-rows: minmax(0, 1fr);
+}
+.sheet .btn,
+.sheet .outline {
+  min-width: 0;
+}
+.sheet {
+  overscroll-behavior: contain;
+}
+
+.sections {
+  border-block: 1px solid var(--line);
+}
+.advice {
+  border-radius: 0;
+  border-left: 3px solid var(--primary);
+}

@@ -1,0 +1,225 @@
+.kit {
+  background: var(--base);
+  overflow: auto;
+  flex: 1;
+}
+.kit-wrap {
+  width: min(1060px, 100%);
+  padding: 36px 24px 64px;
+  margin: auto;
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kit h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  margin-top: -16px;
+}
+.eyebrow {
+  font: 600 13px var(--mono);
+  color: var(--primary);
+  letter-spacing: 0.07em;
+}
+.signature {
+  background: #191a1d;
+  color: white;
+  border-radius: 6px;
+  padding: clamp(20px, 5vw, 64px);
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.44em;
+  font: 800 clamp(21px, 4.6vw, 52px) var(--display);
+  letter-spacing: -0.05em;
+}
+.wordmark svg {
+  width: 1.6em;
+  height: 1.6em;
+  box-shadow: 0 0 0 1px #ffffff52;
+  border-radius: 15%;
+}
+.wordmark span,
+.signature .mono {
+  color: #ced0d5;
+}
+.signature .mono {
+  margin-top: 56px;
+  letter-spacing: 0.09em;
+  font-size: 13px;
+}
+.kit article,
+.specimen {
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 26px;
+  min-width: 0;
+  color: var(--ink);
+}
+.kit h2 {
+  font-size: 21px;
+}
+.kit p {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 68ch;
+  margin-block: 10px;
+  line-height: 1.65;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(73px, 1fr));
+  margin-top: 20px;
+  gap: 8px;
+}
+.swatch {
+  display: grid;
+  gap: 4px;
+}
+.swatch i {
+  height: 74px;
+  border-radius: 10px;
+}
+.swatch code {
+  font-size: 12px;
+  color: var(--muted);
+}
+.type-demo {
+  font: 800 clamp(30px, 5vw, 56px) var(--display);
+  margin: 12px 0;
+  color: var(--primary);
+}
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 13px var(--mono);
+  margin-top: 13px;
+}
+.scale i {
+  height: 8px;
+  background: var(--primary);
+  border-radius: 3px;
+}
+.specimen {
+  font-size: 16px;
+  background: var(--base);
+  padding: 22px;
+}
+.specimen p {
+  color: var(--ink);
+  font-size: 1em;
+  margin: 4px 0 0;
+}
+.statuses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kit-wrap {
+    padding: 22px 12px;
+  }
+  .kit article,
+  .specimen {
+    padding: 16px;
+  }
+}
+.chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 12px;
+}
+.chips i {
+  display: block;
+  height: 54px;
+  border: 1px solid #0001;
+}
+.chips code {
+  font: 500 clamp(9px, 1.25vw, 13px) var(--mono);
+}
+.kit details {
+  margin-top: 10px;
+}
+.kit summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+  min-height: 44px;
+  padding: 10px 0;
+}
+.color-table {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 9px 4px;
+  font: 500 clamp(10px, 1.23vw, 13px) var(--mono);
+}
+.color-table span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.color-table i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #0001;
+}
+.journey {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 22px;
+}
+.journey button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
+  text-align: left;
+}
+.journey button:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+@media (max-width: 520px) {
+  .studioHeader nav button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .identity {
+    display: none;
+  }
+  .studioHeader nav {
+    gap: 0;
+  }
+}
+.flowStarts { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 }
+.flowStarts button { background:var(--primary); color:var(--on-primary); padding:10px 16px; border-radius:12px; min-height:44px; text-align:left }
+.flowStarts button:focus-visible { outline-color:var(--on-primary); outline-offset:-4px }
+.flowStarts button svg { order:1 }
+
+.kit [hidden] { display:none }
+.flowTools { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; gap:10px }
+.flowTools select { min-width:0; padding:10px; background:white; border:1px solid var(--edge); border-radius:12px }
+.flowTools button,.guideBox button { color:var(--primary); min-height:44px; padding:0 10px }
+#flowCount { color:var(--muted); margin-top:-12px }
+.guideBox { background:var(--soft); padding:12px; border-radius:12px }
+.guideBox button { padding:0; font-weight:650 }
+.journey .mono { color:var(--muted); font-size:12px }
+.journey button svg { margin-left:auto }
+.flowStarts button + button { background:var(--soft); color:var(--primary) }
+@media(max-width:640px) {
+  .flowTools { grid-template-columns:minmax(0,1fr) auto }
+  .flowTools input { grid-column:1/-1 }
+  .kit .journey button,.kit .flowStarts button { width:100%; justify-content:flex-start }
+}
