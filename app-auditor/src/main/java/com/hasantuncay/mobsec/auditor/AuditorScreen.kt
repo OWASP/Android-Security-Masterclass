@@ -1203,12 +1203,6 @@ private fun SearchTopics(
     val query = archiveState.dashboardQuery
     val filter = archiveState.dashboardTopicFilter
     val context = LocalContext.current
-    val searchFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(listState) {
-        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
-            searchFocusRequester.requestFocus()
-        }
-    }
     var plannedTopic by remember { mutableStateOf<Pair<Int, MasweItemData>?>(null) }
     val normalizedQuery = query.trim().lowercase()
     val answerDrafts = archiveState.answerDrafts.filter { it.auditId == audit.id }
@@ -1245,7 +1239,7 @@ private fun SearchTopics(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardQuery(it.take(100))) },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).focusRequester(searchFocusRequester),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                     singleLine = true,
                     label = { Text(str(R.string.search_topics)) },
                     placeholder = { Text(str(R.string.search_topics_hint)) },

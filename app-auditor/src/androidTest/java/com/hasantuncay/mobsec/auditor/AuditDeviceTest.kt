@@ -392,7 +392,7 @@ class AuditDeviceTest {
                 compose.onAllNodes(searchField).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
             }
         }
-        compose.onNode(hasSetTextAction()).performTextInput(id)
+        compose.onNode(hasSetTextAction()).performClick().performTextInput(id)
         waitFor(id)
         val topicCard = hasText(id) and hasClickAction() and hasSetTextAction().not()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(topicCard)
