@@ -210,7 +210,12 @@
     <string name="select_decision_required">Choose a decision for this control before continuing.</string>
     <string name="scale_sample_open">View catalog scale sample</string>
     <string name="scale_sample_title">Catalog scale · sample only</string>
-    <string name="scale_sample_note">This is a read-only design example. It does not change this audit or its report.</string>
+    <string name="scale_sample_note">Sample results for 78 topics. Select a domain to see its topics.</string>
+    <string name="scale_all">All</string>
+    <string name="scale_open">Open topics</string>
+    <string name="scale_domains">Audit domains</string>
+    <string name="scale_resolved">Resolved · %1$d</string>
+    <string name="scale_matched">Matched · %1$d</string>
     <string name="scale_sample_totals">%1$d areas · %2$d topics · %3$d resolved · %4$d open · %5$d findings</string>
     <string name="scale_sample_category_count">%1$d shown · %2$d in area</string>
     <string name="discard_changes">Discard changes</string>
@@ -218,8 +223,8 @@
     <string name="discard_audit_details_prompt">Unsaved audit details will be discarded. The saved details will stay unchanged.</string>
     <string name="keep_editing">Keep editing</string>
     <string name="discard_edit_prompt">Discard this edit? The saved answer remains unchanged and this edit draft is removed.</string>
-    <string name="empty_archive_title">No local audits yet</string>
-    <string name="empty_archive_body">Start an audit to record a target, reviewer, evidence and control decisions on this device.</string>
+    <string name="empty_archive_title">Create your first audit</string>
+    <string name="empty_archive_body">Create a separate record for each version. You can currently audit six storage topics.</string>
     <string name="audit_created">Audit saved. You can continue from this device.</string>
     <string name="audit_updated">Audit details updated.</string>
     <string name="audit_deleted">Audit and its drafts deleted.</string>

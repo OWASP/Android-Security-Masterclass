@@ -4,11 +4,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.*
@@ -70,7 +81,9 @@ internal fun SectionScreen(
         return
     }
     if (reset) Confirm(R.string.restart, R.string.reset_prompt, { reset = false }, destructive = true,
-        explanationArgs = listOf(tree.id.uppercase())) {
+        explanationArgs = listOf(tree.id.uppercase()), contextLabel = str(R.string.audit_impact,
+            path.size - 1, notes.values.count { it.attachment.isNotEmpty() },
+            archiveState.answerDrafts.count { it.auditId == audit.id && it.treeId == tree.id })) {
         archive.save(audit, tree.id, null) {
             archive.discardPendingDrafts(audit.id, tree.id) {
                 archive.draft = AnnotationEntry("")
@@ -122,26 +135,35 @@ internal fun SectionScreen(
             }
         }
     }
-    if (branchChangeConfirm) {
-        Confirm(R.string.save_changes, R.string.branch_change_prompt, { branchChangeConfirm = false; pendingChoice = null },
-            explanationArgs = listOf(tree.id.uppercase(), pendingChoice?.let { pending ->
-                val editPath = editingIndex?.takeIf { it in path.indices }?.let { path.take(it + 1) } ?: path
-                (path.size - replayCompatibleAnswers(tree, path, editPath, pending.first, pending.second, notes).first.size)
-                    .coerceAtLeast(0)
-            } ?: 0)) {
-            branchChangeConfirm = false
-            pendingChoice?.let { commitChoice(it.first, it.second) }
-            pendingChoice = null
+    if (branchChangeConfirm) pendingChoice?.let { pending ->
+        val editPath = editingIndex?.takeIf { it in path.indices }?.let { path.take(it + 1) } ?: path
+        val (newPath, retained) = replayCompatibleAnswers(tree, path, editPath, pending.first, pending.second, notes)
+        val removed = (path.size - newPath.size).coerceAtLeast(0)
+        val lostAttachments = notes.count { (id, answer) ->
+            answer.attachment.isNotEmpty() && retained[id]?.attachment != answer.attachment
         }
+        Confirm(
+            label = R.string.audit_change_scope,
+            title = R.string.audit_remove_later,
+            explanation = R.string.branch_change_prompt,
+            destructive = true,
+            dismiss = { branchChangeConfirm = false; pendingChoice = null },
+            explanationArgs = listOf(tree.id.uppercase(), removed),
+            contextLabel = str(R.string.audit_impact, removed, lostAttachments,
+                archiveState.answerDrafts.count { it.auditId == audit.id && it.treeId == tree.id }),
+        ) { commitChoice(pending.first, pending.second) }
     }
     val selectQuestionChoice: (Option, AnnotationEntry) -> Unit = { option, entry ->
         val editPath = editingIndex?.takeIf { it in path.indices }?.let { path.take(it + 1) } ?: path
         val branchChanged = editingIndex != null && path.getOrNull(editPath.lastIndex + 1) != option.next
-        if (branchChanged) {
+        val losesAnswers = branchChanged &&
+            replayCompatibleAnswers(tree, path, editPath, option, entry, notes).first.size < path.size
+        if (losesAnswers) {
             pendingChoice = option to entry
             branchChangeConfirm = true
         } else commitChoice(option, entry)
     }
+    val noteFocus = remember(nodeId) { FocusRequester() }
     key(nodeId) {
         Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
@@ -151,25 +173,56 @@ internal fun SectionScreen(
                 runCatching { handler.openUri("https://mas.owasp.org/MASWE/MASVS-STORAGE/${tree.id.uppercase()}/") }
                     .onFailure { archive.message = R.string.link_error }
             }) { Text(if (state is AuditorUiState.Result) tree.id.uppercase() else str(R.string.step, tree.id.uppercase(), path.size)) }
+            if (state is AuditorUiState.Question) {
+                val steps = tree.nodes.keys.count { it.matches(Regex("q[0-9]+")) && tree.nodes[it] is QuestionNode }
+                val step = (editingIndex ?: path.lastIndex) + 1
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(steps) { index ->
+                        Surface(Modifier.weight(1f).height(4.dp), shape = MaterialTheme.shapes.small,
+                            color = if (index < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant) {}
+                    }
+                }
+            }
+            val result = state is AuditorUiState.Result
+            Text(str(labelId(tree.title)),
+                style = if (result) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodySmall,
+                color = if (result) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             when (val current = state) {
                 is AuditorUiState.Question -> Question(
                     current.node, archive, audit.id, tree.id, nodeId,
                     editing = editingIndex != null, baselineEntry = baselineEntry, baselineChoice = baselineChoice,
-                    showSaveAction = false,
+                    showSaveAction = false, noteFocus = noteFocus,
                 ) { option, entry -> selectQuestionChoice(option, entry) }
                 is AuditorUiState.Result -> {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatusBadge(current.node.status)
-                    Text(str(labelId(current.node.status)), style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() })
                     Text(str(labelId(current.node.detail)))
-                    Button(enabled = !archive.busy, onClick = back) { Text(str(R.string.menu)) }
+                    val missing = stored?.answers(tree)?.indexOfFirst { it.choice.text in setOf("unsure", "scope_unknown") } ?: -1
+                    if (missing >= 0) {
+                        OutlinedButton(enabled = !archive.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            onClick = { editingIndex = missing; archive.draft = notes[path[missing]] ?: AnnotationEntry("") }) {
+                            Text(str(R.string.audit_resumewarning))
+                        }
+                    }
+                    }
+                    }
+                    Text(str(R.string.audit_answer_list), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() })
                     stored?.answers(tree)?.forEachIndexed { index, answer ->
                         OutlinedCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(str(R.string.question_label, index, str(labelId(answer.question.text))), style = MaterialTheme.typography.titleMedium)
                                 val option = answer.choice
                                 val entry = answer.evidence
-                                Text(str(labelId(if (option.text == "unsure") "warning" else option.text)))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(if (index == 0) str(R.string.audit_scope) else "K$index",
+                                        modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                                    Text(str(labelId(if (option.text == "unsure") "warning" else option.text)),
+                                        modifier = Modifier.weight(1.6f, fill = false),
+                                        color = if (option.text == "no") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelMedium)
+                                }
+                                Text(str(labelId(answer.question.text)), style = MaterialTheme.typography.titleSmall)
                                 if (option.reviewNote.isNotEmpty()) {
                                     Text(str(labelId(entry.severity.ifBlank { "unrated" })), color = MaterialTheme.colorScheme.error)
                                     Text(str(labelId(option.reviewNote)))
@@ -193,6 +246,11 @@ internal fun SectionScreen(
                 TextButton(enabled = !archive.busy, onClick = { reset = true }) { Text(str(R.string.restart)) }
             }
         }
+        if (state is AuditorUiState.Result) {
+            Button(enabled = !archive.busy, onClick = back, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(str(R.string.menu))
+            }
+        }
         (state as? AuditorUiState.Question)?.let { questionState ->
             val selected = questionState.node.options.firstOrNull { it.text == archiveState.draftChoiceText }
             val entry = archiveState.draft
@@ -200,6 +258,14 @@ internal fun SectionScreen(
                 "scope_no", "no" -> entry.note.isNotBlank() && (selected.text != "no" || entry.severity in severities)
                 "yes" -> entry.note.isNotBlank() || entry.attachment.isNotEmpty()
                 else -> true
+            }
+            if (selected?.text in listOf("yes","scope_no","no") && entry.note.isBlank() &&
+                (selected?.text != "yes" || entry.attachment.isEmpty())) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str(if (selected?.text == "yes") R.string.audit_proof else R.string.note_required_for_decision),
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { noteFocus.requestFocus() }) { Text(str(R.string.audit_focus_note)) }
+                }
             }
             val changed = editingIndex == null || entry != baselineEntry || archiveState.draftChoiceText != baselineChoice
             Row(
@@ -344,6 +410,7 @@ private fun Question(
     editing: Boolean,
     baselineEntry: AnnotationEntry,
     baselineChoice: String?,
+    noteFocus: FocusRequester,
     showSaveAction: Boolean = true,
     select: (Option, AnnotationEntry) -> Unit,
 ) {
@@ -369,7 +436,7 @@ private fun Question(
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.DraftChoiceChanged(choice))
         archive.records?.firstOrNull { it.id == auditId }?.let { archive.persistDraft(it, treeId, nodeId, selectedEntry, choice) }
     }
-    var grading by remember { mutableStateOf(false) }
+    var grading by rememberSaveable { mutableStateOf(false) }
     val closeLabel = str(R.string.close)
     val cancelGrading = {
         grading = false
@@ -377,20 +444,15 @@ private fun Question(
     }
     Text(str(labelId(node.text)), style = MaterialTheme.typography.titleLarge,
         modifier = Modifier.semantics { heading() })
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp)) {
-            Text(str(R.string.guide), style = MaterialTheme.typography.titleSmall)
-            Text(str(labelId(node.evidence)))
-        }
-    }
+    AuditHint(str(R.string.guide), str(labelId(node.evidence)), Icons.Outlined.MenuBook)
     OutlinedTextField(entry.note, { value ->
         updateDraft(entry.copy(note = value.take(1000)))
     },
-        enabled = !archiveState.busy, modifier = Modifier.fillMaxWidth(), maxLines = 5, isError = missingRequiredEvidence,
-        label = { Text(str(R.string.note)) }, supportingText = {
+        enabled = !archiveState.busy, modifier = Modifier.fillMaxWidth().focusRequester(noteFocus), minLines = 3, maxLines = 5, isError = missingRequiredEvidence,
+        placeholder = { Text(str(R.string.audit_note_hint)) },
+        label = { Text(str(R.string.note)) }, trailingIcon = { Text("${entry.note.length}/1000", Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelSmall) }, supportingText = {
             val hasValidationError = missingRequiredEvidence || missingSeverity
             Text(str(when {
-                missingRequiredEvidence -> R.string.note_required_for_decision
                 missingSeverity -> R.string.severity_required
                 else -> R.string.safe_note
             }), modifier = Modifier.semantics {
@@ -412,7 +474,11 @@ private fun Question(
         }
     }
     if (entry.attachment.isEmpty()) {
-        OutlinedButton(enabled = !archiveState.busy, onClick = { picker.launch(arrayOf("*/*")) }) { Text(str(R.string.attach)) }
+        OutlinedButton(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !archiveState.busy, onClick = { picker.launch(arrayOf("*/*")) }) {
+            Icon(Icons.Outlined.AttachFile, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(str(R.string.attach))
+        }
     } else {
         Text(str(R.string.hash_label, entry.sha256), style = MaterialTheme.typography.bodySmall)
         TextButton(
@@ -424,7 +490,7 @@ private fun Question(
             },
         ) { Text(str(R.string.remove)) }
     }
-    Text(str(R.string.required), style = MaterialTheme.typography.bodySmall)
+    Text(str(R.string.audit_decision), style = MaterialTheme.typography.titleMedium)
     if (selectedOption == null) {
         Text(
             str(R.string.select_decision_required),
@@ -433,42 +499,43 @@ private fun Question(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Column(
-        modifier = Modifier.fillMaxWidth().semantics { selectableGroup() },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        node.options.forEach { option ->
+    OutlinedCard(Modifier.fillMaxWidth().semantics { selectableGroup() }) {
+        node.options.forEachIndexed { index, option ->
             val picked = archiveState.draftChoiceText == option.text
-            val optionLabel = str(labelId(option.text))
-            val findingLabel = if (option.text == "no" && entry.severity in severities) {
-                "$optionLabel · ${str(labelId(entry.severity))}"
-            } else optionLabel
-            val label = if (picked) "✓  $findingLabel" else optionLabel
-            if (picked) {
-                val selectedColor = when (option.text) {
-                    "yes" -> if (MaterialTheme.colorScheme.background.luminance() < 0.35f) Color(0xFF8DD6B8) else Color(0xFF176144)
-                    "no" -> MaterialTheme.colorScheme.error
-                    "unsure", "scope_unknown" -> if (MaterialTheme.colorScheme.background.luminance() < 0.35f) Color(0xFFF6C770) else Color(0xFF855200)
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                val selectedContent = if (selectedColor.luminance() > 0.52f) Color(0xFF102329) else Color.White
-                Button(enabled = !archiveState.busy, modifier = Modifier.fillMaxWidth().semantics {
-                    role = Role.RadioButton
-                    selected = true
-                },
-                    colors = ButtonDefaults.buttonColors(containerColor = selectedColor, contentColor = selectedContent), onClick = {
-                    if (option.text == "no") grading = true
-                }) { Text(label) }
-            } else {
-                OutlinedButton(enabled = !archiveState.busy, modifier = Modifier.fillMaxWidth().semantics {
-                    role = Role.RadioButton
-                    selected = false
-                }, onClick = {
-                    val selectedEntry = if (option.text == "no") entry else entry.copy(severity = "")
-                    updateDraft(selectedEntry)
-                    chooseOption(option.text, selectedEntry)
-                    if (option.text == "no") grading = true
-                }) { Text(label) }
+            val dark = MaterialTheme.colorScheme.background.luminance() < 0.35f
+            val tint = when (option.text) {
+                "yes" -> if (dark) Color(0xFF8DD6B8) else Color(0xFF176144)
+                "no" -> MaterialTheme.colorScheme.error
+                "unsure", "scope_unknown" -> if (dark) Color(0xFFF6C770) else Color(0xFF855200)
+                else -> MaterialTheme.colorScheme.primary
+            }
+            val icon = when (index) {
+                0 -> Icons.Outlined.CheckCircle
+                1 -> Icons.Outlined.ErrorOutline
+                else -> Icons.Outlined.HelpOutline
+            }
+            if (index > 0) HorizontalDivider()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    .background(if (picked) tint.copy(alpha = .09f) else MaterialTheme.colorScheme.surface)
+                    .selectable(selected = picked, enabled = !archiveState.busy, role = Role.RadioButton) {
+                        if (!picked) {
+                            val next = if (option.text == "no") entry else entry.copy(severity = "")
+                            updateDraft(next)
+                            chooseOption(option.text, next)
+                        }
+                        if (option.text == "no") grading = true
+                    }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+                val label = str(labelId(option.text))
+                Text(if (picked && option.text == "no" && entry.severity in severities)
+                    "$label · ${str(labelId(entry.severity))}" else label,
+                    Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = tint)
+                Icon(if (picked) Icons.Outlined.Check else Icons.Outlined.ChevronRight, null,
+                    tint = tint, modifier = Modifier.size(18.dp))
             }
         }
     }

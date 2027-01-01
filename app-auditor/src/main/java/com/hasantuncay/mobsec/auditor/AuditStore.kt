@@ -39,6 +39,7 @@ internal class AuditStore(context: Context) {
     internal var beforeArchiveRead: (() -> Unit)? = null
     internal var beforeArchiveWrite: (() -> Unit)? = null
     internal var beforeArchivePayloadWrite: (() -> Unit)? = null
+    internal var beforeCreateDraftWrite: (() -> Unit)? = null
     internal var beforeAnswerDraftWrite: (() -> Unit)? = null
     private val file = AtomicFile(File(context.noBackupFilesDir, "reviews.v1"))
     private val alias = "auditor.reviews.v1"
@@ -138,6 +139,7 @@ internal class AuditStore(context: Context) {
     }
 
     fun writeCreateDrafts(drafts: List<AuditCreateDraft>) {
+        beforeCreateDraftWrite?.invoke()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key(true, draftAlias))
         cipher.updateAAD(draftHeader)

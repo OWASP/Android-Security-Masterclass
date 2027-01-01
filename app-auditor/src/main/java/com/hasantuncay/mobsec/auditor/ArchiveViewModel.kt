@@ -619,7 +619,7 @@ class ArchiveViewModel @JvmOverloads internal constructor(
 
     fun prepareReport(audit: AuditRecord) {
         output = {
-            AuditReport.render(audit) { getApplication<Application>().getString(labelId(it)) }.toByteArray()
+            AuditReport.render(audit) { getApplication<Application>().withAuditLocale().getString(labelId(it)) }.toByteArray()
         }
     }
 

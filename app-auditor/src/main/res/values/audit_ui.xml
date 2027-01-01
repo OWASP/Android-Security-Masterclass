@@ -1,0 +1,35 @@
+<resources>
+    <string name="audit_language">App language</string>
+    <string name="audit_metrics">Control and scope decisions</string>
+    <string name="audit_planned">Planned domains</string>
+    <string name="audit_catalog">Planned topics are for reference only.</string>
+    <string name="audit_active">Active domain</string>
+    <string name="audit_storage">Storage audit</string>
+    <string name="audit_search">Search</string>
+    <string name="audit_drafts">Drafts</string>
+    <string name="audit_missing">Missing evidence</string>
+    <string name="audit_only_active">Active only</string>
+    <string name="audit_impact">%1$d decisions · %2$d attachments · %3$d drafts</string>
+    <string name="audit_proof">Add a note or attach evidence.</string>
+    <string name="audit_scope">Scope decision</string>
+    <string name="audit_result">Topic result</string>
+    <string name="audit_decision">Your decision</string>
+    <string name="audit_masked">Redacted note</string>
+    <string name="audit_note_hint">Describe the evidence or your decision…</string>
+    <string name="audit_order">Step</string>
+    <string name="audit_answer_list">Answers</string>
+    <string name="audit_evidence_title">Evidence and decision</string>
+    <string name="audit_editing">Edit answer</string>
+    <string name="audit_resumewarning">Review missing evidence</string>
+    <string name="audit_continuework">Continue</string>
+    <string name="audit_starttopic">Start review</string>
+    <string name="audit_resumedraft">Resume draft</string>
+    <string name="audit_focus_note">Go to note</string>
+    <string name="audit_language_help">This preference applies to all audits on this device. Your notes and record names stay as entered.</string>
+    <string name="audit_markdown">Markdown report</string>
+    <string name="audit_sample">Sample audit</string>
+    <string name="audit_full_scope">Full coverage</string>
+    <string name="audit_ratio">%1$d / %2$d</string>
+    <string name="audit_remove_later">Delete subsequent answers?</string>
+    <string name="audit_change_scope">Delete and change scope</string>
+</resources>

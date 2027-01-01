@@ -1,6 +1,12 @@
 package com.hasantuncay.mobsec.auditor
 
 import androidx.annotation.StringRes
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+internal fun auditRecordDateTime(timestamp: Long, locale: Locale): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, locale).format(Date(timestamp))
 
 @StringRes
 internal fun labelId(key: String): Int = when (key) {

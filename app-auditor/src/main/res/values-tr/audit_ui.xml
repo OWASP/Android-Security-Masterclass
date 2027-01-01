@@ -1,0 +1,35 @@
+<resources>
+    <string name="audit_language">Uygulama dili</string>
+    <string name="audit_metrics">Kontrol ve kapsam kararları</string>
+    <string name="audit_planned">Planlanan alanlar</string>
+    <string name="audit_catalog">Planlanan konular yalnızca bilgi amaçlıdır.</string>
+    <string name="audit_active">Etkin alan</string>
+    <string name="audit_storage">Depolama denetimi</string>
+    <string name="audit_search">Konu ara</string>
+    <string name="audit_drafts">Taslaklar</string>
+    <string name="audit_missing">Kanıt eksik</string>
+    <string name="audit_only_active">Yalnızca etkinler</string>
+    <string name="audit_impact">%1$d karar · %2$d ek · %3$d taslak</string>
+    <string name="audit_proof">Bir not yazın veya kanıt ekleyin.</string>
+    <string name="audit_scope">Kapsam kararı</string>
+    <string name="audit_result">Konu sonucu</string>
+    <string name="audit_decision">Kararınız</string>
+    <string name="audit_masked">Maskelenmiş not</string>
+    <string name="audit_note_hint">Kanıtı veya kararınızı açıklayın…</string>
+    <string name="audit_order">Adım</string>
+    <string name="audit_answer_list">Yanıtlar</string>
+    <string name="audit_evidence_title">Kanıt ve karar</string>
+    <string name="audit_editing">Yanıtı düzenle</string>
+    <string name="audit_resumewarning">Eksik kanıtı incele</string>
+    <string name="audit_continuework">Devam et</string>
+    <string name="audit_starttopic">Konuya başla</string>
+    <string name="audit_resumedraft">Taslağa dön</string>
+    <string name="audit_focus_note">Nota git</string>
+    <string name="audit_language_help">Dil tercihiniz bu cihazdaki tüm denetimler için geçerlidir. Yazdığınız notlar ve kayıt adları korunur.</string>
+    <string name="audit_markdown">Markdown raporu</string>
+    <string name="audit_sample">Örnek denetim</string>
+    <string name="audit_full_scope">Tam kapsam</string>
+    <string name="audit_ratio">%1$d / %2$d</string>
+    <string name="audit_remove_later">Sonraki yanıtlar silinsin mi?</string>
+    <string name="audit_change_scope">Sil ve kapsamı değiştir</string>
+</resources>

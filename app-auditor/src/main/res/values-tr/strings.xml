@@ -210,7 +210,12 @@
     <string name="select_decision_required">İlerlemek için önce bu kontrolün kararını seçin.</string>
     <string name="scale_sample_open">Katalog ölçek örneğini gör</string>
     <string name="scale_sample_title">Katalog ölçeği · yalnızca örnek</string>
-    <string name="scale_sample_note">Bu, salt okunur bir tasarım örneğidir. Denetimi veya raporu değiştirmez.</string>
+    <string name="scale_sample_note">Örnek verilerle 78 konunun dağılımı. Ayrıntılar için bir alan seçin.</string>
+    <string name="scale_all">Tümü</string>
+    <string name="scale_open">Açık konular</string>
+    <string name="scale_domains">Denetim alanları</string>
+    <string name="scale_resolved">Sonuçlanan · %1$d</string>
+    <string name="scale_matched">Eşleşen · %1$d</string>
     <string name="scale_sample_totals">%1$d alan · %2$d konu · %3$d sonuçlanmış · %4$d açık · %5$d bulgu</string>
     <string name="scale_sample_category_count">%1$d gösteriliyor · alanda %2$d konu</string>
     <string name="discard_changes">Değişiklikleri sil</string>
@@ -218,8 +223,8 @@
     <string name="discard_audit_details_prompt">Kaydedilmemiş denetim bilgileri silinecek. Kayıtlı bilgiler korunacak.</string>
     <string name="keep_editing">Düzenlemeye devam et</string>
     <string name="discard_edit_prompt">Bu düzenleme silinsin mi? Kayıtlı yanıt korunur ve düzenleme taslağı kaldırılır.</string>
-    <string name="empty_archive_title">Henüz yerel denetim yok</string>
-    <string name="empty_archive_body">Bu cihazda hedefi, denetçiyi, kanıtı ve kontrol kararlarını kaydetmek için denetim başlatın.</string>
+    <string name="empty_archive_title">İlk denetiminizi oluşturun</string>
+    <string name="empty_archive_body">Her sürüm için ayrı bir kayıt açın. Şu anda depolama alanındaki 6 konuyu denetleyebilirsiniz.</string>
     <string name="audit_created">Denetim kaydedildi. Bu cihazdan sürdürebilirsiniz.</string>
     <string name="audit_updated">Denetim bilgileri güncellendi.</string>
     <string name="audit_deleted">Denetim ve taslakları silindi.</string>

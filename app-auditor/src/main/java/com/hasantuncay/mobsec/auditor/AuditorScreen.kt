@@ -5,6 +5,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +22,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -37,6 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.ArrowForward
+import com.hasantuncay.mobsec.auditor.domain.answers
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource as str
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -78,20 +88,97 @@ internal fun Confirm(
     dismiss: () -> Unit,
     destructive: Boolean = false,
     explanationArgs: List<Any> = emptyList(),
+    contextLabel: String? = null,
+    title: Int = label,
     confirm: () -> Unit,
 ) {
-    AlertDialog(
+    val icon = when {
+        label == R.string.audit_change_scope -> Icons.Outlined.WarningAmber
+        destructive -> Icons.Outlined.DeleteOutline
+        else -> Icons.Outlined.FileDownload
+    }
+    AuditPrompt(
         onDismissRequest = dismiss,
-        text = { Text(if (explanationArgs.isEmpty()) str(explanation) else str(explanation, *explanationArgs.toTypedArray())) },
-        confirmButton = {
-            if (destructive) Button(
-                onClick = { dismiss(); confirm() },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-            ) { Text(str(label)) }
-            else TextButton(onClick = { dismiss(); confirm() }) { Text(str(label)) }
+        title = { DialogHeading(str(title)) },
+        icon = icon,
+        destructive = destructive,
+        text = {
+            if (label == R.string.export) {
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(str(R.string.audit_markdown), style = MaterialTheme.typography.titleSmall)
+                        Text("MASVS-STORAGE · .md", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            contextLabel?.let {
+                Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+                    Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.titleSmall)
+                }
+            }
+            Text(if (explanationArgs.isEmpty()) str(explanation) else str(explanation, *explanationArgs.toTypedArray()))
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text(str(R.string.cancel)) } }
+        confirmButton = {
+            Button(
+                onClick = { confirm(); dismiss() },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                colors = if (destructive) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    else ButtonDefaults.buttonColors(),
+            ) {
+                Icon(icon, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(str(label))
+            }
+        },
+        dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun AuditPrompt(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.Edit,
+    destructive: Boolean = false,
+) {
+    Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.widthIn(max = 500.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.background,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Icon(icon, null, Modifier.padding(10.dp).size(20.dp),
+                            tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    }
+                    Box(Modifier.weight(1f)) { ProvideTextStyle(MaterialTheme.typography.titleLarge, title) }
+                    IconButton(onClick = onDismissRequest) {
+                        Icon(Icons.Outlined.Close, str(R.string.close))
+                    }
+                }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) { text() }
+                confirmButton()
+                dismissButton()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuditFailure(message: Int, dismiss: (() -> Unit)? = null) {
+    Surface(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
+        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+            Text(str(message), Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
+            if (dismiss != null) TextButton(onClick = dismiss) { Text(str(R.string.close)) }
+        }
+    }
 }
 
 @Composable
@@ -120,6 +207,9 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
     val moreActionsDescription = str(R.string.more_actions)
     val backDescription = str(R.string.back)
     val draft = archive.draft
+    val session = audit?.sessions?.get(section)
+    val currentNode = session?.path?.lastOrNull()
+    val editing = screenState.draftNodeId != null && currentNode != null && screenState.draftNodeId != currentNode
     var leavePrompt by rememberSaveable { mutableStateOf(false) }
     var dashboardMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var catalogSampleRequested by rememberSaveable { mutableStateOf(false) }
@@ -189,8 +279,16 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
     LaunchedEffect(selected) { AuditSessionAggregator.clearSessions() }
     BackHandler(enabled = selected != null || archive.busy || screenState.createFormOpen || screenState.editDetailsOpen, onBack = back)
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+            val barColor = MaterialTheme.colorScheme.surface
+            val divider = MaterialTheme.colorScheme.outlineVariant
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).drawBehind {
+                val gutter = 16.dp.toPx()
+                drawRect(barColor, androidx.compose.ui.geometry.Offset(-gutter, 0f),
+                    androidx.compose.ui.geometry.Size(size.width + 2 * gutter, size.height))
+                drawLine(divider, androidx.compose.ui.geometry.Offset(-gutter, size.height),
+                    androidx.compose.ui.geometry.Offset(size.width + gutter, size.height), 1.dp.toPx())
+            }, verticalAlignment = Alignment.CenterVertically) {
                 if (audit != null) {
                     IconButton(
                         enabled = !archive.busy,
@@ -210,7 +308,12 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                     modifier = Modifier.size(32.dp).padding(end = 8.dp),
                 )
                 Text(when {
-                    tree != null -> str(labelId(tree.title))
+                    tree != null -> str(when {
+                        editing -> R.string.audit_editing
+                        tree.nodes[currentNode] is com.hasantuncay.mobsec.core.auditor.models.ResultNode -> R.string.audit_result
+                        currentNode == null || currentNode == tree.startNode -> R.string.audit_scope
+                        else -> R.string.audit_evidence_title
+                    })
                     activeCategory != null -> str(categoryNameRes(activeCategory.titleRes))
                     screenState.searchOpen -> str(R.string.search_topics)
                     screenState.editDetailsOpen -> str(R.string.edit_details)
@@ -219,6 +322,7 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                     else -> "MASWE Auditor"
                 }, style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f).padding(vertical = 14.dp).semantics { heading() })
+                if (tree == null && activeCategory == null && !screenState.searchOpen && !archive.busy) LanguageButton()
                 if (audit != null && screenState.editDetailsOpen) {
                     TextButton(enabled = !archive.busy, onClick = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.RequestCloseEditDetails) }) {
                         Text(str(R.string.cancel))
@@ -258,7 +362,17 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                     }
                 }
             }
-            if (archive.busy || screenState.answerDraftWritePending) {
+            val readingArchive = archive.busy && (screenState.progressMessage == R.string.loading || records == null)
+            if (readingArchive) {
+                Dialog(onDismissRequest = {}) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+                        Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Text(str(R.string.loading), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
+                    }
+                }
+            } else if (archive.busy || screenState.answerDraftWritePending) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (archive.busy) Text(
                     str(screenState.progressMessage ?: if (records == null) R.string.loading else R.string.saving_audit),
@@ -291,6 +405,17 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                 }
             }
             when {
+                screenState.error == R.string.storage_error -> {
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 42.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        AuditFailure(R.string.storage_error) {
+                            archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
+                        }
+                        Button(onClick = archive::reload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(str(R.string.retry))
+                        }
+                    }
+                }
                 records == null -> {
                     if (!archive.busy) Button(onClick = archive::reload) { Text(str(R.string.retry)) }
                 }
@@ -328,7 +453,10 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
             }
         }
     }
-    screenState.error?.takeUnless { tree != null && screenState.inlineError }?.let { error ->
+    screenState.error?.takeUnless {
+        (tree != null && screenState.inlineError) || it == R.string.storage_error ||
+            (screenState.createFormOpen && it == R.string.save_error)
+    }?.let { error ->
         val canRetryExport = error == R.string.file_error || error == R.string.export_failure
         val closeError = {
             archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
@@ -344,13 +472,6 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                         archive.retryExport()
                     }) { Text(str(R.string.retry)) }
                 }
-            } else if (error == R.string.storage_error) {
-                {
-                    TextButton(onClick = {
-                        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
-                        archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.Reload)
-                    }) { Text(str(R.string.retry)) }
-                }
             } else {
                 {
                     TextButton(onClick = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError) }) {
@@ -359,8 +480,8 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                 }
             },
             dismissButton = {
-                TextButton(onClick = closeError) {
-                    Text(str(R.string.close))
+                if (canRetryExport) {
+                    TextButton(onClick = closeError) { Text(str(R.string.close)) }
                 }
             },
         )
@@ -377,14 +498,14 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
         )
     }
     if (leavePrompt && audit != null && tree != null) {
-        AlertDialog(
+        AuditPrompt(
             onDismissRequest = { leavePrompt = false },
             title = { DialogHeading(str(R.string.unsaved_answer_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(str(R.string.unsaved_answer_body))
                     if (screenState.draftWriteFailed) {
-                        Text(str(R.string.draft_write_failed), color = MaterialTheme.colorScheme.error)
+                        AuditFailure(R.string.draft_write_failed)
                         TextButton(onClick = {
                             archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.RetryPendingDrafts)
                         }) { Text(str(R.string.retry)) }
@@ -392,7 +513,7 @@ internal fun AuditorApp(archive: ArchiveViewModel = viewModel(), palette: AuditP
                 }
             },
             confirmButton = {
-                Button(enabled = !archive.busy, onClick = {
+                Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !archive.busy && !screenState.draftWriteFailed, onClick = {
                     leavePrompt = false
                     val nodeId = screenState.draftNodeId ?: audit.sessions[tree.id]?.path?.lastOrNull() ?: tree.startNode
                     archive.persistDraft(audit, tree.id, nodeId, draft, screenState.draftChoiceText)
@@ -452,21 +573,13 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
     }
     BackHandler(enabled = state.createFormOpen && !archive.busy, onBack = { closeDraftPrompt = true })
     if (state.createFormOpen) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = 12.dp)) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 if (!state.createDraftWriteFailed) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("MASVS-STORAGE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            Text(str(R.string.new_audit_help), color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
-                    }
+                    AuditHint("MASVS-STORAGE", str(R.string.new_audit_help), Icons.Outlined.Layers)
                 } else {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -491,8 +604,11 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                         if (submitted && state.createReviewer.isBlank()) Text(str(R.string.required_field),
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                     })
+                if (state.error == R.string.save_error) AuditFailure(R.string.save_error) {
+                    archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ClearError)
+                }
                 Text(str(R.string.demo), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                if (state.createDraftWritePending || state.createDraftId?.let { id -> state.createDrafts.any { it.id == id } } == true) {
+                if (!state.createDraftWriteFailed && (state.createDraftWritePending || state.createDraftId?.let { id -> state.createDrafts.any { it.id == id } } == true)) {
                     Text(
                         str(if (state.createDraftWritePending) R.string.saving_draft else R.string.draft_saved),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -517,7 +633,13 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                     } else if (state.createTarget.isBlank()) targetFocus.requestFocus() else reviewerFocus.requestFocus()
                     }
                 }) {
-                Text(if (state.createDraftWriteFailed) str(R.string.retry) else str(R.string.begin))
+                Icon(Icons.Outlined.ArrowForward, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(str(when {
+                    state.createDraftWriteFailed -> R.string.retry
+                    state.error == R.string.save_error -> R.string.retry_save
+                    else -> R.string.begin
+                }))
             }
         }
     } else {
@@ -528,16 +650,23 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
         ) {
-            item {
-                Text(str(R.string.records), style = MaterialTheme.typography.headlineSmall,
+            if (records.isNotEmpty()) item {
+                Text(str(R.string.records), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() })
             }
             if (records.isEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                            }
+                        }
                         Text(str(R.string.empty_archive_title), style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.semantics { heading() })
-                        Text(str(R.string.empty_archive_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.semantics { heading() })
+                        Text(str(R.string.empty_archive_body), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
@@ -553,7 +682,10 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                         if (parts.size > 1) Text(parts.drop(1).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(str(R.string.record_metadata, record.reviewer, DateFormat.getDateInstance().format(Date(record.createdAt))),
+                            if (state.answerDrafts.any { it.auditId == record.id }) {
+                                Text(str(R.string.audit_drafts) + " · ", color = MaterialTheme.colorScheme.primary)
+                            }
+                            Text(str(R.string.record_metadata, record.reviewer, DateFormat.getDateInstance(DateFormat.MEDIUM, LocalConfiguration.current.locales[0]).format(Date(record.createdAt))),
                                 modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${record.summary().resolved} / 6", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         }
@@ -577,12 +709,7 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(str(R.string.local), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(str(R.string.archive_note), color = MaterialTheme.colorScheme.onSecondaryContainer)
-                    }
-                }
+                AuditHint(str(R.string.local), str(R.string.archive_note), Icons.Outlined.Info)
             }
             item { Text(str(R.string.demo), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
         }
@@ -593,7 +720,7 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
     }
     }
     if (closeDraftPrompt) {
-        AlertDialog(
+        AuditPrompt(
             onDismissRequest = { closeDraftPrompt = false },
             title = { DialogHeading(str(R.string.save_create_draft_title)) },
             text = {
@@ -601,7 +728,7 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                     Text(str(R.string.save_create_draft_body))
                     if (state.createDraftWritePending) Text(str(R.string.saving_draft), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (state.createDraftWriteFailed) {
-                        Text(str(R.string.create_draft_write_failed), color = MaterialTheme.colorScheme.error)
+                        AuditFailure(R.string.create_draft_write_failed)
                         TextButton(onClick = { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.RetryCreateDraft) }) {
                             Text(str(R.string.retry))
                         }
@@ -609,7 +736,7 @@ private fun ArchiveList(records: List<AuditRecord>, archive: ArchiveViewModel, l
                 }
             },
             confirmButton = {
-                Button(enabled = !state.createDraftWritePending && !state.createDraftWriteFailed,
+                Button(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !state.createDraftWritePending && !state.createDraftWriteFailed,
                     onClick = { closeDraftPrompt = false; archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCreateFormOpen(false)) }) {
                     Text(str(R.string.keep_draft))
                 }
@@ -648,8 +775,8 @@ private fun Dashboard(
     val archiveState by archive.uiState.collectAsStateWithLifecycle()
     val searchTopicsDescription = str(R.string.search_topics)
     val closeDescription = str(R.string.close)
-    var confirmDelete by remember { mutableStateOf(false) }
-    var export by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var export by rememberSaveable { mutableStateOf(false) }
     var editingDetails by rememberSaveable(audit.id) { mutableStateOf(false) }
     var showRecordDetails by rememberSaveable(audit.id) { mutableStateOf(false) }
     var editTarget by rememberSaveable(audit.id) { mutableStateOf(audit.target) }
@@ -691,16 +818,22 @@ private fun Dashboard(
         }
     }
     val picker = rememberLauncherForActivityResult(CreateDocument("text/markdown")) { archive.export(it, true) }
+    val impact = if (export || confirmDelete) {
+        val entries = audit.sessions.values.flatMap { it.annotations.values }
+        audit.target + " · " + audit.reviewer + "\n" + str(R.string.audit_impact,
+            audit.sessions.values.sumOf { (it.path.size - 1).coerceAtLeast(0) },
+            entries.count { it.attachment.isNotBlank() }, archiveState.answerDrafts.count { it.auditId == audit.id })
+    } else null
     if (export) Confirm(
         R.string.export,
         if (archiveState.answerDrafts.any { it.auditId == audit.id }) R.string.export_note_with_drafts else R.string.export_note,
-        { export = false },
+        { export = false }, contextLabel = impact,
     ) {
         archive.prepareReport(audit)
         picker.launch("MASVS-${audit.id}.md")
     }
     if (confirmDelete) Confirm(R.string.delete_audit, R.string.delete_prompt, { confirmDelete = false }, destructive = true,
-        explanationArgs = listOf(audit.target)) {
+        explanationArgs = listOf(audit.target), contextLabel = impact) {
         archive.delete(audit.id) { back() }
     }
     if (showRecordDetails) {
@@ -709,7 +842,7 @@ private fun Dashboard(
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.84f).padding(horizontal = 12.dp),
+                modifier = Modifier.widthIn(max = 500.dp).fillMaxWidth().heightIn(max = 640.dp).padding(horizontal = 20.dp, vertical = 12.dp),
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
@@ -734,7 +867,7 @@ private fun Dashboard(
                         Text(str(R.string.reviewer), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(audit.reviewer, style = MaterialTheme.typography.bodyLarge)
                         Text(str(R.string.created), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(DateFormat.getDateTimeInstance().format(Date(audit.createdAt)), style = MaterialTheme.typography.bodyLarge)
+                        Text(auditRecordDateTime(audit.createdAt, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.bodyLarge)
                         Text(str(R.string.record_id), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         SelectionContainer { Text(audit.id, style = MaterialTheme.typography.bodyMedium) }
                     }
@@ -764,14 +897,14 @@ private fun Dashboard(
                         Text(str(R.string.delete_audit), color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(onClick = { showRecordDetails = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(str(R.string.cancel))
+                        Text(str(R.string.close))
                     }
                 }
             }
         }
     }
     if (closeEditPrompt) {
-        AlertDialog(
+        AuditPrompt(
             onDismissRequest = { closeEditPrompt = false },
             title = { DialogHeading(str(R.string.discard_changes)) },
             text = { Text(str(R.string.discard_audit_details_prompt)) },
@@ -792,7 +925,9 @@ private fun Dashboard(
     val (resolved, counts) = remember(audit) { audit.summary() }
     val answerDrafts = archiveState.answerDrafts.filter { it.auditId == audit.id }
     val nextTree = answerDrafts.firstOrNull()?.let { StorageAuditorTrees.getTree(it.treeId) }
-        ?: trees.firstOrNull { it.status(audit.sessions[it.id]) in setOf("pending", "partial", "warning") }
+        ?: trees.firstOrNull { it.status(audit.sessions[it.id]) == "partial" }
+        ?: trees.firstOrNull { it.status(audit.sessions[it.id]) == "pending" }
+        ?: trees.firstOrNull { it.needsEvidence(audit) }
     val panelText = if (palette.panel.luminance() < 0.35f) Color.White else Color(0xFF18262C)
     Column(Modifier.fillMaxSize()) {
     if (editingDetails) {
@@ -834,7 +969,7 @@ private fun Dashboard(
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(str(R.string.save_changes)) }
     } else {
-    LazyColumn(state = listState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+    LazyColumn(state = listState, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 14.dp, bottom = 20.dp)) {
         item {
             ElevatedCard(
                 Modifier.fillMaxWidth(),
@@ -843,8 +978,11 @@ private fun Dashboard(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(str(R.string.available_topics).uppercase(Locale.getDefault()), color = palette.accent,
-                                style = MaterialTheme.typography.labelSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Outlined.Layers, null, Modifier.size(15.dp), tint = palette.accent)
+                                Text(str(R.string.audit_storage).uppercase(LocalConfiguration.current.locales[0]), color = palette.accent,
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
                             val targetParts = audit.target.split(" · ")
                             Text(
                                 targetParts.firstOrNull().orEmpty(),
@@ -854,13 +992,17 @@ private fun Dashboard(
                             if (targetParts.size > 1) {
                                 Text(targetParts.drop(1).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = panelText)
                             }
-                            Text(audit.reviewer, style = MaterialTheme.typography.bodyMedium, color = panelText)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Outlined.PersonOutline, null, Modifier.size(15.dp), tint = panelText)
+                                Text(audit.reviewer, style = MaterialTheme.typography.bodySmall, color = panelText)
+                            }
                         }
                         ProgressGauge(resolved, trees.size, palette.accent, panelText)
                     }
                     HorizontalDivider(color = panelText.copy(alpha = 0.22f))
+                    Text(str(R.string.audit_metrics), color = panelText, style = MaterialTheme.typography.labelMedium)
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val compact = maxWidth < 300.dp
+                        val compact = maxWidth < 300.dp || LocalConfiguration.current.fontScale > 1.1f
                         val rows = if (compact) listOf(listOf("pass", "fail"), listOf("warning", "info"))
                             else listOf(listOf("pass", "fail", "warning", "info"))
                         Column(verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 0.dp)) {
@@ -880,7 +1022,15 @@ private fun Dashboard(
             item {
                 Button(enabled = !archive.busy, onClick = { select(nextTree.id) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(50)) {
-                    Text(str(R.string.continue_topic, nextTree.id.uppercase()))
+                    Icon(Icons.Outlined.ArrowForward, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    val action = when {
+                        answerDrafts.isNotEmpty() -> R.string.audit_resumedraft
+                        nextTree.status(audit.sessions[nextTree.id]) == "partial" -> R.string.audit_continuework
+                        nextTree.needsEvidence(audit) -> R.string.audit_resumewarning
+                        else -> R.string.audit_starttopic
+                    }
+                    Text(str(action) + " · " + nextTree.id.uppercase())
                 }
             }
         }
@@ -897,11 +1047,11 @@ private fun Dashboard(
                         categories.sumOf { it.items.size }),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                IconButton(
+                TextButton(
                     enabled = !archive.busy,
                     onClick = openSearch,
                     modifier = Modifier.semantics { contentDescription = searchTopicsDescription },
-                ) { SearchGlyph() }
+                ) { SearchGlyph(); Spacer(Modifier.width(8.dp)); Text(str(R.string.audit_search)) }
             }
         }
         if (answerDrafts.isNotEmpty()) {
@@ -922,9 +1072,15 @@ private fun Dashboard(
             }
         }
         item(key = "domain-list") {
+            categories.groupBy { it.titleRes == CommonR.string.masvs_storage }.forEach { (active, group) ->
+                if (!active) {
+                    Text(str(R.string.audit_planned), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleSmall)
+                    Text(str(R.string.audit_catalog), Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column {
-                    categories.forEachIndexed { index, category ->
+                    group.forEachIndexed { index, category ->
                         if (index > 0) HorizontalDivider()
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(
@@ -940,8 +1096,12 @@ private fun Dashboard(
                             DomainIcon(category.titleRes)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(str(categoryNameRes(category.titleRes)), style = MaterialTheme.typography.titleMedium)
-                                Text(str(category.titleRes),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(str(category.titleRes), style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (active) Text(str(R.string.audit_active), style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary)
+                                }
                             }
                             Text(str(R.string.domain_topic_count, category.items.size), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -950,6 +1110,7 @@ private fun Dashboard(
                     }
                 }
             }
+            }
         }
         item {
             TextButton(enabled = !archive.busy, onClick = { confirmDelete = true }) {
@@ -957,19 +1118,18 @@ private fun Dashboard(
             }
         }
     }
-    Button(
-        enabled = !archive.busy,
-        onClick = { export = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 8.dp, bottom = 8.dp),
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = palette.accent,
-            contentColor = if (palette.accent.luminance() < 0.42f) Color.White else Color(0xFF102329),
-        ),
-    ) { Text(str(R.string.export)) }
+    HorizontalDivider()
+    val footer = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp).heightIn(min = 52.dp)
+    val exportLabel: @Composable RowScope.() -> Unit = {
+        Icon(Icons.Outlined.FileDownload, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(str(R.string.export))
+    }
+    if (nextTree == null) Button({ export = true }, footer, enabled = !archive.busy, content = exportLabel)
+    else OutlinedButton({ export = true }, footer, enabled = !archive.busy, content = exportLabel)
     }
     }
-    if (showScaleSample) ScaleSampleDialog { showScaleSample = false }
+    if (showScaleSample) ScaleSampleDialog(audit.target.substringBefore(" · "), palette) { showScaleSample = false }
 }
 
 @Composable
@@ -1004,8 +1164,12 @@ private fun SearchTopics(
         val tree = StorageAuditorTrees.getTree(item.meta.masweId)
         val status = tree?.status(audit.sessions[tree.id])
         when (filter) {
-            "open" -> status == null || status in setOf("pending", "partial", "warning")
+            "active" -> tree != null
+            "drafts" -> tree != null && answerDrafts.any { it.treeId == tree.id }
+            "missing" -> tree?.needsEvidence(audit) == true
+            "open" -> tree != null && (status in setOf("pending", "partial", "warning") || tree.needsEvidence(audit))
             "findings" -> status == "fail"
+            "pass", "partial", "pending", "info" -> status == filter
             else -> true
         }
     }
@@ -1036,6 +1200,11 @@ private fun SearchTopics(
                     FilterChip(filter == "all", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("all")) }, label = { Text(str(R.string.filter_all)) })
                     FilterChip(filter == "open", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("open")) }, label = { Text(str(R.string.filter_open)) })
                     FilterChip(filter == "findings", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter("findings")) }, label = { Text(str(R.string.filter_findings)) })
+                    listOf("active" to R.string.audit_only_active, "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
+                        "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
+                        "pending" to R.string.pending).forEach { (key, label) ->
+                        FilterChip(filter == key, { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetDashboardTopicFilter(key)) }, label = { Text(str(label)) })
+                    }
                 }
             }
             item {
@@ -1103,8 +1272,12 @@ private fun CategoryTopics(
         val tree = StorageAuditorTrees.getTree(item.meta.masweId)
         val status = tree?.status(audit.sessions[tree.id])
         when (filter) {
-            "open" -> status == null || status in setOf("pending", "partial", "warning")
+            "active" -> tree != null
+            "drafts" -> tree != null && answerDrafts.any { it.treeId == tree.id }
+            "missing" -> tree?.needsEvidence(audit) == true
+            "open" -> tree != null && (status in setOf("pending", "partial", "warning") || tree.needsEvidence(audit))
             "findings" -> status == "fail"
+            "pass", "partial", "pending", "info" -> status == filter
             else -> true
         }
     }
@@ -1134,6 +1307,11 @@ private fun CategoryTopics(
                     FilterChip(filter == "all", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter("all")) }, label = { Text(str(R.string.filter_all)) })
                     FilterChip(filter == "open", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter("open")) }, label = { Text(str(R.string.filter_open)) })
                     FilterChip(filter == "findings", { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter("findings")) }, label = { Text(str(R.string.filter_findings)) })
+                    listOf("active" to R.string.audit_only_active, "drafts" to R.string.audit_drafts, "missing" to R.string.audit_missing,
+                        "pass" to R.string.pass, "info" to R.string.info, "partial" to R.string.partial,
+                        "pending" to R.string.pending).forEach { (key, label) ->
+                        FilterChip(filter == key, { archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetCategoryTopicFilter(key)) }, label = { Text(str(label)) })
+                    }
                 }
             }
             if (filter != "all") item {
@@ -1233,11 +1411,11 @@ private fun PlannedTopicScreen(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
             Column(
-                Modifier.fillMaxSize().widthIn(max = 720.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+                Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1264,7 +1442,6 @@ private fun PlannedTopicScreen(
                         Text(str(R.string.planned_topic_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Spacer(Modifier.weight(1f))
                 OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(str(R.string.back))
                 }
@@ -1426,7 +1603,7 @@ private fun auditorCategoriesInDesignOrder() = DashboardRegistry.categories.sort
 }
 
 @Composable
-private fun DomainIcon(titleRes: Int) {
+private fun DomainIcon(titleRes: Int, sample: Boolean = false) {
     val iconRes = when (titleRes) {
         CommonR.string.masvs_storage -> R.drawable.ic_domain_storage
         CommonR.string.masvs_crypto -> R.drawable.ic_domain_crypto
@@ -1438,10 +1615,12 @@ private fun DomainIcon(titleRes: Int) {
         CommonR.string.masvs_privacy -> R.drawable.ic_domain_privacy
         else -> R.drawable.ic_audit_brand
     }
-    Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.primaryContainer) {
+    val active = titleRes == CommonR.string.masvs_storage
+    Surface(modifier = Modifier.size(40.dp), shape = RoundedCornerShape(12.dp),
+        color = if (sample) MaterialTheme.colorScheme.primaryContainer else if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background) {
         Box(contentAlignment = Alignment.Center) {
-            Image(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(22.dp))
+            Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(22.dp),
+                tint = if (sample) MaterialTheme.colorScheme.primary else if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1460,7 +1639,7 @@ private fun DashboardCounter(key: String, count: Int, panelText: Color, modifier
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, contentDescription = null, tint = stateColor, modifier = Modifier.size(18.dp))
-            Text("$count", color = stateColor, style = MaterialTheme.typography.titleMedium)
+            Text("$count", color = panelText, style = MaterialTheme.typography.titleMedium)
         }
         Text(
             str(labelId(key)),
@@ -1475,7 +1654,7 @@ private fun DashboardCounter(key: String, count: Int, panelText: Color, modifier
 private fun ProgressGauge(resolved: Int, total: Int, accent: Color, textColor: Color) {
     val progressDescription = str(R.string.progress_accessibility, resolved, total)
     Box(
-        Modifier.size(88.dp).clearAndSetSemantics {
+        Modifier.size(96.dp).clearAndSetSemantics {
             contentDescription = progressDescription
             progressBarRangeInfo = ProgressBarRangeInfo(
                 current = resolved.toFloat(),
@@ -1486,6 +1665,11 @@ private fun ProgressGauge(resolved: Int, total: Int, accent: Color, textColor: C
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = Stroke(width = 6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            if (total > 12) {
+                drawArc(textColor.copy(alpha = 0.28f), -90f, 360f, false, style = stroke)
+                drawArc(accent, -90f, 360f * resolved / total, false, style = stroke)
+                return@Canvas
+            }
             val gap = 12f
             val segmentSweep = (360f / total.coerceAtLeast(1) - gap).coerceAtLeast(1f)
             repeat(total.coerceAtLeast(1)) { index ->
@@ -1499,7 +1683,10 @@ private fun ProgressGauge(resolved: Int, total: Int, accent: Color, textColor: C
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(str(R.string.gauge_count, resolved, total), style = MaterialTheme.typography.titleMedium, color = textColor)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(resolved.toString(), style = MaterialTheme.typography.headlineMedium, color = textColor)
+                Text(" / $total", style = MaterialTheme.typography.labelLarge, color = textColor)
+            }
             Text(
                 str(R.string.completed),
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
@@ -1511,127 +1698,126 @@ private fun ProgressGauge(resolved: Int, total: Int, accent: Color, textColor: C
 }
 
 @Composable
-private fun ScaleSampleDialog(close: () -> Unit) {
+private fun ScaleSampleDialog(target: String, palette: AuditPalette, close: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf("all") }
-    var selectedCategoryId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var expanded by rememberSaveable { mutableStateOf<Int?>(null) }
     val categories = remember { auditorCategoriesInDesignOrder() }
-    val sampleItems = remember {
-        categories.flatMap { category -> category.items.map { category.titleRes to it } }
-    }
-    fun matchesFilter(item: MasweItemData): Boolean {
-        val index = sampleItems.indexOfFirst { it.second.meta.masweId == item.meta.masweId }
-        return when (filter) {
-            "open" -> index >= 46
-            "findings" -> index in 0..7
-            else -> true
+    // Read-only scenario S77–S79. No sample answers enter the archive.
+    val entries = remember(categories) {
+        val counts = listOf(3, 6, 5, 2, 8, 6, 9, 7)
+        categories.mapIndexed { index, category ->
+            category.items.mapIndexed { j, item ->
+                val status = if (j < counts.getOrElse(index) { 0 }) {
+                    when (j) { 1 -> "fail"; 4 -> "info"; else -> "pass" }
+                } else listOf("partial", "warning", "pending", "pending")[(j + index) % 4]
+                item to status
+            }
         }
     }
-    val selectedCategory = categories.firstOrNull { it.titleRes == selectedCategoryId }
-    val selectedItems = selectedCategory?.items?.filter(::matchesFilter).orEmpty()
-    Dialog(
-        onDismissRequest = close,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-        ) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if (selectedCategory != null) {
-                        TextButton(onClick = { selectedCategoryId = null }) { Text(str(R.string.back)) }
+    fun resolved(status: String) = status == "pass" || status == "fail" || status == "info"
+    fun matches(status: String) = when (filter) {
+        "open" -> !resolved(status)
+        "findings" -> status == "fail"
+        else -> true
+    }
+    val total = entries.sumOf { it.size }
+    val done = entries.sumOf { group -> group.count { resolved(it.second) } }
+    val ink = if (palette.panel.luminance() < 0.35f) Color.White else Color(0xFF18262C)
+    val options = listOf("all" to R.string.scale_all, "open" to R.string.scale_open, "findings" to R.string.filter_findings)
+    val visibleCategories = categories.indices.filter { index -> entries[index].any { matches(it.second) } }
+    val list = rememberLazyListState()
+    LaunchedEffect(filter) { list.scrollToItem(0) }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        val back = str(R.string.back)
+                        IconButton(onClick = close, modifier = Modifier.semantics { contentDescription = back }) { BackGlyph() }
+                        Text(str(R.string.audit_full_scope), Modifier.weight(1f).semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge)
                     }
-                    Text(
-                        str(selectedCategory?.titleRes ?: R.string.scale_sample_title),
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    TextButton(onClick = close) { Text(str(R.string.close)) }
-                }
-                Text(str(R.string.scale_sample_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    str(R.string.scale_sample_totals, categories.size, sampleItems.size, 46, 32, 8),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-                )
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(filter == "all", { filter = "all" }, label = { Text(str(R.string.filter_all)) })
-                    FilterChip(filter == "open", { filter = "open" }, label = { Text(str(R.string.filter_open)) })
-                    FilterChip(filter == "findings", { filter = "findings" }, label = { Text(str(R.string.filter_findings)) })
                 }
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(top = 12.dp, bottom = 8.dp),
+                    state = list, modifier = Modifier.widthIn(max = 720.dp).weight(1f),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                 ) {
-                    if (selectedCategory == null) {
-                        categories.forEach { category ->
-                            val visibleCount = category.items.count(::matchesFilter)
-                            if (visibleCount > 0) {
-                                val firstIndex = sampleItems.indexOfFirst { it.first == category.titleRes }
-                                val total = category.items.size
-                                val resolved = (46 - firstIndex).coerceIn(0, total)
-                                val findings = (8 - firstIndex).coerceIn(0, resolved)
-                                val count = when (filter) {
-                                    "open" -> (total - resolved).coerceAtLeast(0)
-                                    "findings" -> findings
-                                    else -> total
+                    item {
+                        Surface(color = palette.panel, shape = RoundedCornerShape(20.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(str(R.string.audit_sample).uppercase(LocalConfiguration.current.locales[0]),
+                                        color = palette.accent, style = MaterialTheme.typography.labelSmall)
+                                    Text(target, style = MaterialTheme.typography.headlineSmall, color = ink)
+                                    Text("${categories.size} MASVS · $total MASWE", color = ink, style = MaterialTheme.typography.bodySmall)
                                 }
-                                item(key = "scale-domain-${category.titleRes}") {
-                                    OutlinedCard(
-                                        onClick = { selectedCategoryId = category.titleRes },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(14.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            DomainIcon(category.titleRes)
-                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                                Text(str(categoryNameRes(category.titleRes)), style = MaterialTheme.typography.titleMedium)
-                                                Text(str(R.string.scale_sample_category_count, count, total),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            }
-                                            DecorativeChevron()
-                                        }
+                                ProgressGauge(done, total, palette.accent, ink)
+                            }
+                        }
+                        Text(str(R.string.scale_sample_note), Modifier.padding(vertical = 16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)).padding(4.dp)) {
+                            options.forEach { (key, name) ->
+                                val active = key == filter
+                                Surface(selected = active, onClick = { filter = key; expanded = null },
+                                    shape = RoundedCornerShape(6.dp), modifier = Modifier.weight(1f),
+                                    color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent) {
+                                    Box(Modifier.heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
+                                        Text(str(name), style = MaterialTheme.typography.labelLarge,
+                                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer)
                                     }
                                 }
                             }
                         }
-                    } else if (selectedItems.isEmpty()) {
-                        item {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(str(R.string.no_topics_found))
-                                TextButton(onClick = { filter = "all" }) { Text(str(R.string.clear_filter)) }
-                            }
+                        Row(Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(str(R.string.scale_domains), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium)
+                            val shown = entries.sumOf { group -> group.count { matches(it.second) } }
+                            Text(str(if (filter == "all") R.string.scale_resolved else R.string.scale_matched,
+                                if (filter == "all") done else shown), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge)
                         }
-                    } else {
-                        item {
-                            Text(
-                                str(R.string.scale_sample_category_count, selectedItems.size, selectedCategory.items.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                        }
-                        items(selectedItems, key = { "scale-topic-${it.meta.masweId}" }) { item ->
-                            val index = sampleItems.indexOfFirst { it.second.meta.masweId == item.meta.masweId }
-                            val status = when {
-                                index in 0..7 -> "fail"
-                                index in 8 until 46 -> "pass"
-                                else -> "pending"
+                    }
+                    categories.forEachIndexed { index, category ->
+                        val group = entries[index]
+                        val shown = group.filter { matches(it.second) }
+                        val highlights = group.map { if (filter == "all") resolved(it.second) else matches(it.second) }
+                        if (shown.isNotEmpty()) {
+                            item(key = "scale-domain-${category.titleRes}") {
+                                Surface(onClick = { expanded = if (expanded == index) null else index },
+                                    color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(
+                                        topStart = if (index == visibleCategories.firstOrNull()) 18.dp else 0.dp,
+                                        topEnd = if (index == visibleCategories.firstOrNull()) 18.dp else 0.dp,
+                                        bottomStart = if (index == visibleCategories.lastOrNull() && expanded != index) 18.dp else 0.dp,
+                                        bottomEnd = if (index == visibleCategories.lastOrNull() && expanded != index) 18.dp else 0.dp,
+                                    )) {
+                                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        DomainIcon(category.titleRes, sample = true)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(str(categoryNameRes(category.titleRes)), style = MaterialTheme.typography.titleMedium)
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                highlights.forEach { on ->
+                                                    Box(Modifier.width(11.dp).height(6.dp).background(
+                                                        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
+                                                }
+                                            }
+                                        }
+                                        Text(str(R.string.audit_ratio, highlights.count { it }, group.size),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                                        DecorativeChevron()
+                                    }
+                                }
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
-                            OutlinedCard(Modifier.fillMaxWidth()) {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(14.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            if (expanded == index) items(shown, key = { "scale-topic-${it.first.meta.masweId}" }) { (item, status) ->
+                                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
                                         Text(item.meta.masweId, style = MaterialTheme.typography.labelMedium)
                                         Text(str(topicTitleRes(item)), style = MaterialTheme.typography.bodyMedium)
                                     }
@@ -1645,3 +1831,6 @@ private fun ScaleSampleDialog(close: () -> Unit) {
         }
     }
 }
+
+private fun com.hasantuncay.mobsec.core.auditor.models.AuditorTree.needsEvidence(audit: AuditRecord) =
+    audit.sessions[id]?.answers(this)?.any { it.choice.text in setOf("unsure", "scope_unknown") } == true

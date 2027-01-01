@@ -1,6 +1,8 @@
 package com.hasantuncay.mobsec.auditor
 
 import android.content.ContextWrapper
+import com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent
+import com.hasantuncay.mobsec.core.auditor.data.StorageAuditorTrees
 import android.content.ContentValues
 import android.app.LocaleManager
 import android.graphics.Bitmap
@@ -110,6 +112,12 @@ class AuditDeviceTest {
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
         compose.waitUntil(15000) { archive.records != null }
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.SetActiveLocation(null, null))
+        archive.processIntent(AuditArchiveIntent.SetCreateFormOpen(false))
+        archive.processIntent(AuditArchiveIntent.SetEditDetailsOpen(false))
+        archive.processIntent(AuditArchiveIntent.SetSearchOpen(false))
+        archive.processIntent(AuditArchiveIntent.SetActiveCategory(null))
+        archive.processIntent(AuditArchiveIntent.SetDashboardTopicFilter("all"))
+        archive.processIntent(AuditArchiveIntent.SetDashboardQuery(""))
         archive.reload()
         compose.waitUntil(15000) { !archive.busy }
         archive.uiState.value.createDrafts.forEach { draft ->
@@ -210,6 +218,12 @@ class AuditDeviceTest {
 
     private fun captureBitmap(fileName: String, image: Bitmap) {
         recordPersistentState(fileName)
+        val run = InstrumentationRegistry.getArguments().getString("captureRun")
+        if (run != null && run.matches(Regex("[a-zA-Z0-9_-]+"))) {
+            val folder = File(compose.activity.getExternalFilesDir(null), run).apply { mkdirs() }
+            File(folder, fileName).outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            return
+        }
         val resolver = compose.activity.contentResolver
         val storedName = "${fileName.removeSuffix(".png")}-${UUID.randomUUID().toString().take(8)}.png"
         val values = ContentValues().apply {
@@ -319,8 +333,9 @@ class AuditDeviceTest {
     }
 
     private fun waitForExternalDocumentPicker() {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
         compose.waitUntil(10000) {
-            !compose.activity.hasWindowFocus()
+            ui.rootInActiveWindow?.packageName?.toString()?.contains("documentsui") == true
         }
     }
     private fun pressSystemBack() {
@@ -386,6 +401,10 @@ class AuditDeviceTest {
     }
     private fun startAudit(target: String) {
         click(R.string.new_audit)
+        fillAudit(target)
+    }
+
+    private fun fillAudit(target: String) {
         waitForCreateForm()
         val fields = compose.onAllNodes(hasSetTextAction())
         fields[0].performTextInput(target)
@@ -414,7 +433,7 @@ class AuditDeviceTest {
         compose.waitForIdle()
         captureAppContent("S15-new-audit-dashboard.png")
         compose.onNode(hasText(label(R.string.dashboard)) and isHeading()).assertExists()
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
         try {
             compose.waitUntil(10000) { archive.uiState.value.activeTreeId == "maswe-0001" }
@@ -462,9 +481,9 @@ class AuditDeviceTest {
         waitFor(label(R.string.dashboard))
         archive.processIntent(com.hasantuncay.mobsec.auditor.contract.AuditArchiveIntent.ShowNotice(null))
         compose.waitForIdle()
-        compose.onNodeWithText(label(R.string.continue_topic, "MASWE-0001")).assertExists()
+        compose.onNodeWithText(label(R.string.audit_resumedraft) + " · MASWE-0001").assertExists()
         captureAppContent("S19-resume-answer-draft.png")
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_resumedraft) + " · MASWE-0001")
         waitFor("EV-01")
         captureAppContent("S43-answer-draft-restored.png")
         chooseFindingAndOpenSeverity()
@@ -495,7 +514,7 @@ class AuditDeviceTest {
     @Test fun draftAndLastLocationSurviveActivityRecreation() {
         val target = "Draft-" + UUID.randomUUID().toString().take(8)
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         compose.onAllNodes(isSelected()).assertCountEquals(1)
         click(R.string.save_and_continue)
@@ -594,7 +613,7 @@ class AuditDeviceTest {
         val firstTarget = "Isolation-A-" + UUID.randomUUID().toString().take(6)
         val secondTarget = "Isolation-B-" + UUID.randomUUID().toString().take(6)
         startAudit(firstTarget)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -617,8 +636,8 @@ class AuditDeviceTest {
         assertTrue(archive.uiState.value.createDraftId != null)
         assertEquals("", archive.uiState.value.createTarget)
         assertEquals("", archive.uiState.value.createReviewer)
-        startAudit(secondTarget)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        fillAudit(secondTarget)
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -642,7 +661,7 @@ class AuditDeviceTest {
     @Test fun editingSavedAnswerCanBeCancelledThenCommitted() {
         val target = "Northstar Wallet Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -767,7 +786,7 @@ class AuditDeviceTest {
 
         compose.onNodeWithText(first).performClick()
         waitFor(label(R.string.new_audit))
-        captureDialogContent("S13-resumed-create-draft.png")
+        captureAppContent("S13-resumed-create-draft.png")
         click(R.string.cancel)
         click(R.string.discard_draft)
         compose.waitUntil(10000) { AuditStore(compose.activity).readCreateDrafts().size == 1 }
@@ -780,12 +799,12 @@ class AuditDeviceTest {
         compose.onNodeWithText(label(R.string.empty_archive_title)).assertExists()
         captureAppContent("S02-empty-archive.png")
         click(R.string.new_audit)
-        captureDialogContent("S07-empty-create-form.png")
+        captureAppContent("S07-empty-create-form.png")
         compose.onNode(hasText(label(R.string.new_audit)) and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true).assertExists()
         click(R.string.begin)
         compose.onAllNodesWithText(label(R.string.required_field)).assertCountEquals(2)
-        captureDialogContent("S10-required-fields-errors.png")
+        captureAppContent("S10-required-fields-errors.png")
         val fields = compose.onAllNodes(hasSetTextAction())
         fields[0].assertIsFocused()
 
@@ -796,7 +815,7 @@ class AuditDeviceTest {
         compose.onNodeWithText(label(R.string.required_field)).assertExists()
 
         fields[1].performTextInput("Reviewer")
-        captureDialogContent("S08-filled-create-form.png")
+        captureAppContent("S08-filled-create-form.png")
         click(R.string.begin)
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
         compose.waitUntil(15000) {
@@ -861,7 +880,8 @@ class AuditDeviceTest {
         val createAttemptId = ArchiveViewModel::class.java.getDeclaredField("createAttemptId").apply { isAccessible = true }
             .get(archive) as String
         assertFalse(archive.records.orEmpty().any { it.target == target })
-        captureDialogContent("S09-create-write-error.png")
+        compose.onNodeWithText(label(R.string.retry_save)).assertIsEnabled()
+        captureAppContent("S09-create-write-error.png")
         click(R.string.close)
         archive.store.beforeArchiveWrite = null
         click(R.string.begin)
@@ -883,7 +903,7 @@ class AuditDeviceTest {
             compose.waitUntil(5000) { archive.busy && archive.uiState.value.progressMessage == R.string.loading }
             compose.onNodeWithText(label(R.string.loading)).assertExists()
             compose.onNodeWithText(label(R.string.new_audit)).assertIsNotEnabled()
-            captureAppContent("S03-archive-loading.png")
+            captureDialogContent("S03-archive-loading.png")
         } finally {
             releaseRead.countDown()
             archive.store.beforeArchiveRead = null
@@ -898,7 +918,7 @@ class AuditDeviceTest {
         compose.waitUntil(15000) { !archive.busy && archive.uiState.value.error == R.string.storage_error }
         compose.onNodeWithText(label(R.string.retry)).assertExists()
         compose.onNodeWithText(label(R.string.close)).assertExists()
-        captureDialogContent("S04-archive-read-error.png")
+        captureAppContent("S04-archive-read-error.png")
         val recovered = AuditRecord(UUID.randomUUID().toString(), "Recovered-archive", "Reviewer", System.currentTimeMillis())
         File(compose.activity.noBackupFilesDir, "reviews.v1").delete()
         archive.store.write(listOf(recovered))
@@ -946,7 +966,7 @@ class AuditDeviceTest {
         compose.waitForIdle()
         captureDialogContent("S29-planned-topic-information.png")
         assertNull(archive.uiState.value.activeTreeId)
-        click(R.string.close)
+        click(R.string.back)
         val record = AuditStore(compose.activity).read().single { it.target == target }
         assertTrue(record.sessions.isEmpty())
 
@@ -1020,7 +1040,7 @@ class AuditDeviceTest {
         compose.onNodeWithText(lastTarget).assertIsDisplayed().performClick()
         waitFor(label(R.string.dashboard))
         compose.onNodeWithContentDescription(label(R.string.back)).performClick()
-        waitFor(label(R.string.archive))
+        waitFor(label(R.string.new_audit))
         compose.onNodeWithText(lastTarget).assertIsDisplayed()
     }
 
@@ -1099,7 +1119,7 @@ class AuditDeviceTest {
     @Test fun cancellingOpenDocumentPickerKeepsAnswerDraftAndReportsCancellation() {
         val target = "Northstar Wallet Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1332,7 +1352,7 @@ class AuditDeviceTest {
         compose.onNodeWithContentDescription(label(R.string.more_actions)).performClick()
         click(R.string.edit_details)
         waitFor(label(R.string.edit_details))
-        captureDialogContent("S12-edit-audit-details.png")
+        captureAppContent("S12-edit-audit-details.png")
         compose.onNode(hasSetTextAction() and hasText(label(R.string.target), substring = true))
             .performTextReplacement(updated)
         compose.onNode(hasSetTextAction() and hasText(label(R.string.reviewer), substring = true))
@@ -1352,7 +1372,7 @@ class AuditDeviceTest {
         compose.onAllNodesWithText(updated).assertCountEquals(2)
         compose.onAllNodesWithText("Review Team").assertCountEquals(2)
         compose.onNodeWithText(updatedRecord.id).assertExists()
-        compose.onNodeWithText(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(updatedRecord.createdAt))).assertExists()
+        compose.onNodeWithText(auditRecordDateTime(updatedRecord.createdAt, compose.activity.resources.configuration.locales[0])).assertExists()
         captureDialogContent("S17-record-details.png")
         click(R.string.close)
         compose.onAllNodes(isDialog()).assertCountEquals(0)
@@ -1360,18 +1380,20 @@ class AuditDeviceTest {
 
         compose.onNodeWithContentDescription(label(R.string.more_actions)).performClick()
         click(R.string.scale_sample_open)
-        waitFor(label(R.string.scale_sample_title))
-        waitFor(label(R.string.scale_sample_totals, 8, 78, 46, 32, 8))
+        waitFor(label(R.string.audit_full_scope))
+        waitFor(label(R.string.scale_domains))
+        waitFor(label(R.string.scale_resolved, 46))
         captureDialogContent("S77-scale-all.png")
-        compose.onNodeWithText(label(R.string.filter_open)).performClick()
-        compose.onNodeWithText(label(R.string.filter_open)).assertIsSelected()
-        waitFor(label(R.string.scale_sample_category_count, 4, 10))
+        compose.onNodeWithText(label(R.string.scale_open)).performClick()
+        compose.onNodeWithText(label(R.string.scale_open)).assertIsSelected()
+        waitFor(label(R.string.audit_ratio, 4, 10))
         captureDialogContent("S78-scale-open-filter.png")
         compose.onNodeWithText(label(R.string.filter_findings)).performClick()
         compose.onNodeWithText(label(R.string.filter_findings)).assertIsSelected()
-        waitFor(label(R.string.scale_sample_category_count, 6, 6))
+        waitFor(label(R.string.audit_ratio, 1, 6))
+        waitFor(label(R.string.audit_ratio, 1, 11))
         captureDialogContent("S79-scale-findings-filter.png")
-        click(R.string.close)
+        compose.onAllNodesWithContentDescription(label(R.string.back)).onLast().performClick()
 
         compose.onNodeWithContentDescription(label(R.string.more_actions)).performClick()
         compose.onNodeWithText(label(R.string.new_audit)).performClick()
@@ -1434,7 +1456,7 @@ class AuditDeviceTest {
     @Test fun resetTopicRequiresConfirmationAndPreservesDraftWhenCancelled() {
         val target = "Aster Wallet Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1482,7 +1504,7 @@ class AuditDeviceTest {
     @Test fun outOfScopeRequiresReasonAndFinishesAsInformation() {
         val target = "Orion Security Lab"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         waitFor(label(R.string.scope_no))
         click(R.string.scope_no)
         compose.onNodeWithText(label(R.string.save_and_continue)).assertIsNotEnabled()
@@ -1490,13 +1512,14 @@ class AuditDeviceTest {
         val reason = "Bu sürümde ilgili veri akışı yok."
         compose.onNode(hasSetTextAction()).performTextInput(reason)
         compose.onNodeWithText(label(R.string.save_and_continue)).assertIsEnabled()
+        hideKeyboard()
+        captureAppContent("S31-out-of-scope-with-reason.png")
         click(R.string.save_and_continue)
         waitFor(label(R.string.info_detail))
         compose.onNodeWithText(reason).assertExists()
         val record = AuditStore(compose.activity).read().single { it.target == target }
         assertEquals(1, record.summary().resolved)
         assertEquals(1, record.summary().counts["info"])
-        captureAppContent("S31-out-of-scope-with-reason.png")
         captureAppContent("S61-out-of-scope-result.png")
     }
 
@@ -1529,7 +1552,7 @@ class AuditDeviceTest {
     @Test fun findingNeedsEvidenceNoteBeforeItCanBeSaved() {
         val target = "Aster Identity Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1545,7 +1568,7 @@ class AuditDeviceTest {
     @Test fun changingScopeWarnsBeforeRemovingLaterAnswers() {
         val target = "Northstar Retail Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         for (step in 1..4) {
@@ -1568,18 +1591,31 @@ class AuditDeviceTest {
         compose.onNodeWithText(label(R.string.save_and_continue)).assertIsEnabled()
         click(R.string.save_and_continue)
         waitFor(label(R.string.branch_change_prompt, "MASWE-0001", 4))
+        compose.onNodeWithText(label(R.string.audit_remove_later)).assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.audit_change_scope)).assertIsEnabled()
         captureDialogContent("S33-scope-change-warning.png")
         val record = AuditStore(compose.activity).read().single { it.target == target }
         val before = record.sessions.getValue("maswe-0001")
         assertEquals(6, before.path.size)
         compose.onNodeWithText(label(R.string.cancel)).performClick()
         assertEquals(before, AuditStore(compose.activity).read().single { it.target == target }.sessions.getValue("maswe-0001"))
+        val model = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        model.store.beforeArchiveWrite = { error("scope write") }
+        click(R.string.save_and_continue)
+        click(R.string.audit_change_scope)
+        compose.waitUntil(10000) { model.uiState.value.error != null }
+        captureAppContent("S85-scope-write-failure.png")
+        assertEquals(before, model.records!!.single().sessions.getValue("maswe-0001"))
+        model.store.beforeArchiveWrite = null
+        click(R.string.retry_save)
+        click(R.string.audit_change_scope)
+        compose.waitUntil(10000) { model.records!!.single().sessions.getValue("maswe-0001").path.size == 2 }
     }
 
     @Test fun answerCommitShowsProgressAndPreventsDuplicateAdvance() {
         val target = "Atlas Payments Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1610,7 +1646,7 @@ class AuditDeviceTest {
     @Test fun uncertainControlIsRecordedAsMissingEvidence() {
         val target = "Aster Identity Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1631,7 +1667,7 @@ class AuditDeviceTest {
     @Test fun attachmentAloneCanSupportPositiveControl() {
         val target = "Northstar Wallet Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1661,7 +1697,7 @@ class AuditDeviceTest {
     @Test fun severityPickerCanBeCancelledWithoutChangingSavedDecision() {
         val target = "Aster Wallet Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -1689,7 +1725,7 @@ class AuditDeviceTest {
     @Test fun completedPositiveChecklistShowsVerifiedResult() {
         val target = "Aster Identity Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         val archive = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
@@ -1744,7 +1780,7 @@ class AuditDeviceTest {
     @Test fun incompleteChecklistShowsWarningResultAndOpenCount() {
         val target = "Atlas Payments Android"
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         for (step in 1..4) {
@@ -2150,7 +2186,7 @@ class AuditDeviceTest {
     @Test fun attachmentLimitAcceptsOneMibAndRejectsOneByteMoreWithoutReplacingIt() {
         val target = "Attachment-" + UUID.randomUUID().toString().take(6)
         startAudit(target)
-        clickText(label(R.string.continue_topic, "MASWE-0001"))
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
         click(R.string.scope_yes)
         click(R.string.save_and_continue)
         waitFor(label(R.string.m1_c1_question))
@@ -2214,5 +2250,194 @@ class AuditDeviceTest {
 
         assertEquals(previous, model.draft)
         assertEquals(R.string.evidence_error, model.uiState.value.error)
+    }
+
+    @Test fun recordDetailsDateFollowsSelectedLanguage() {
+        val timestamp = 1797595200000L
+        val model = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        model.store.write(listOf(AuditRecord("localized-date", "Date sample", "Reviewer", timestamp)))
+        model.reload()
+        waitFor("Date sample")
+        clickText("Date sample")
+        compose.onNodeWithContentDescription(label(R.string.more_actions)).performClick()
+        click(R.string.record_details)
+        waitFor(auditRecordDateTime(timestamp, java.util.Locale.forLanguageTag("tr-TR")))
+        click(R.string.close)
+        clickText("TR")
+        clickText("English")
+        compose.waitUntil(10000) { compose.activity.resources.configuration.locales[0].language == "en" }
+        compose.onNodeWithContentDescription(label(R.string.more_actions)).performClick()
+        click(R.string.record_details)
+        waitFor(auditRecordDateTime(timestamp, java.util.Locale.ENGLISH))
+        captureDialogContent("date-details-en.png")
+    }
+
+    @Test fun languageAndCreateFailurePreserveBothFields() {
+        val model = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        val sample = AuditRecord("archive-language", "Atlas Mobil · 4.8.2 · Pixel 9 Pro", "Ece Kaya", 1797595200000,
+            mapOf("maswe-0001" to fixtureSession(1,"scope_yes","yes","yes","yes","yes"),
+                "maswe-0002" to fixtureSession(2,"scope_yes","yes","no","yes"),
+                "maswe-0004" to fixtureSession(4,"scope_no")))
+        model.store.write(listOf(sample))
+        model.reload()
+        waitFor("Atlas Mobil")
+        clickText("TR")
+        compose.onNodeWithText("Türkçe").assertIsSelected()
+        captureDialogContent("S92-archive-language.png")
+        click(R.string.cancel)
+        click(R.string.new_audit)
+        waitForCreateForm()
+        model.store.beforeCreateDraftWrite = { error("draft write") }
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("Atlas Mobil · 4.8.2 · Pixel 9 Pro")
+        fields[1].performTextInput("Ece Kaya")
+        hideKeyboard()
+        clickText("TR")
+        clickText("English")
+        waitFor("New audit")
+        fields[0].assertTextContains("Atlas Mobil · 4.8.2 · Pixel 9 Pro")
+        fields[1].assertTextContains("Ece Kaya")
+        compose.waitUntil(10000) { model.uiState.value.createDraftWriteFailed }
+        compose.onNodeWithText(label(R.string.draft_saved)).assertDoesNotExist()
+        captureAppContent("language-en.png")
+        clickText("EN")
+        clickText("Türkçe")
+        waitFor("Yeni denetim")
+        compose.waitUntil(10000) { model.uiState.value.createDraftWriteFailed }
+        click(R.string.cancel)
+        captureDialogContent("S81-form-write-failure.png")
+        model.store.beforeCreateDraftWrite = null
+        click(R.string.retry)
+        compose.waitUntil(10000) { !model.uiState.value.createDraftWriteFailed && !model.uiState.value.createDraftWritePending }
+        click(R.string.keep_draft)
+        compose.waitUntil(10000) { !model.uiState.value.createFormOpen }
+        assertEquals("Ece Kaya", model.store.readCreateDrafts().single().reviewer)
+        assertEquals(1, model.store.readCreateDrafts().size)
+    }
+
+    private fun fixtureSession(index: Int, vararg decisions: String): StoredSession {
+        val tree = StorageAuditorTrees.allStorageTrees[index - 1]
+        val path = mutableListOf(tree.startNode)
+        val annotations = mutableMapOf<String, AnnotationEntry>()
+        decisions.forEach { choice ->
+            val node = tree.nodes.getValue(path.last()) as QuestionNode
+            annotations[path.last()] = AnnotationEntry(
+                if (choice in listOf("yes","no","scope_no")) "QA" else "",
+                severity = if (choice == "no") "severity_high" else "",
+            )
+            path += node.options.single { it.text == choice }.next
+        }
+        return StoredSession(path, 1797595200000, annotations)
+    }
+
+    @Test fun matchingOverviewAndReviewerIsolation() {
+        val model = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        val record = AuditRecord("visual-atlas", "Atlas Mobil · 4.8.2 · Pixel 9 Pro", "Ece Kaya", 1797595200000,
+            mapOf(
+                "maswe-0001" to fixtureSession(1,"scope_yes","yes","yes","yes","yes"),
+                "maswe-0002" to fixtureSession(2,"scope_yes","yes","no","yes"),
+                "maswe-0003" to fixtureSession(3,"scope_yes","yes","yes","yes","unsure"),
+                "maswe-0004" to fixtureSession(4,"scope_no"),
+                "maswe-0005" to fixtureSession(5,"scope_yes"),
+            ))
+        model.store.write(listOf(record,record.copy(id="other",reviewer="Deniz Erol",sessions=emptyMap())))
+        model.reload()
+        waitFor("Atlas Mobil")
+        captureAppContent("S80-reviewers.png")
+        compose.onAllNodesWithText("Atlas Mobil")[0].performClick()
+        waitFor("Ece Kaya")
+        waitFor(label(R.string.dashboard))
+        assertEquals("visual-atlas",model.uiState.value.activeAuditId)
+        assertEquals(3,record.summary().resolved)
+        captureAppContent("S14-atlas.png")
+        model.processIntent(AuditArchiveIntent.SetSearchOpen(true))
+        model.processIntent(AuditArchiveIntent.SetDashboardQuery("0078"))
+        model.processIntent(AuditArchiveIntent.SetDashboardTopicFilter("active"))
+        waitFor(label(R.string.no_topics_found))
+        hideKeyboard()
+        captureAppContent("S84-active-empty.png")
+        click(R.string.filter_all)
+        waitFor("MASWE-0078")
+        assertEquals("0078",model.uiState.value.dashboardQuery)
+    }
+
+    @Test fun pendingProofAndDraftFailuresAreRecoverable() {
+        startAudit("Atlas Mobil")
+        val model = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        click(R.string.export)
+        captureDialogContent("S89-empty-report.png")
+        click(R.string.cancel)
+        clickText(label(R.string.audit_starttopic) + " · MASWE-0001")
+        click(R.string.scope_yes)
+        click(R.string.save_and_continue)
+        waitFor(label(R.string.m1_c1_question))
+        click(R.string.yes)
+        compose.onNodeWithText(label(R.string.save_and_continue)).assertIsNotEnabled()
+        captureAppContent("S87-required-proof.png")
+        model.store.beforeAnswerDraftWrite = { error("draft write") }
+        compose.onNode(hasSetTextAction()).performTextInput("Evidence 042")
+        hideKeyboard()
+        compose.waitUntil(10000) { model.uiState.value.draftWriteFailed }
+        compose.onNodeWithContentDescription(label(R.string.back)).performClick()
+        waitFor(label(R.string.keep_draft))
+        captureDialogContent("S86-review-write-failure.png")
+        model.store.beforeAnswerDraftWrite = null
+        click(R.string.retry)
+        compose.waitUntil(10000) { !model.uiState.value.draftWriteFailed && !model.uiState.value.answerDraftWritePending }
+        click(R.string.keep_draft)
+        waitFor(label(R.string.dashboard))
+        model.processIntent(AuditArchiveIntent.SetActiveCategory("masvs_storage"))
+        model.processIntent(AuditArchiveIntent.SetCategoryTopicFilter("drafts"))
+        waitFor("MASWE-0001")
+        compose.onNodeWithText("MASWE-0002").assertDoesNotExist()
+        captureAppContent("S83-draft-filter.png")
+        clickText("MASWE-0001")
+        waitFor("Evidence 042")
+        click(R.string.restart)
+        captureDialogContent("S90-reset-with-draft.png")
+        click(R.string.cancel)
+        model.processIntent(AuditArchiveIntent.SetActiveLocation(model.uiState.value.activeAuditId,null))
+        model.processIntent(AuditArchiveIntent.SetActiveCategory(null))
+        waitFor(label(R.string.dashboard))
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(R.string.delete_audit)))
+        click(R.string.delete_audit)
+        captureDialogContent("S91-delete-with-draft.png")
+        click(R.string.cancel)
+        assertEquals(1,model.records!!.size)
+    }
+
+    @Test fun missingProofReopensExactAnswerAndKeepsFinding() {
+        val model = androidx.lifecycle.ViewModelProvider(compose.activity)[ArchiveViewModel::class.java]
+        val record = AuditRecord("proof-only", "Atlas Mobil · 4.8.2 · Pixel 9 Pro", "Ece Kaya", 1797595200000,
+            (1..6).associate { n ->
+                val count = listOf(4,3,4,3,3,4)[n - 1]
+                val choices = Array(count) { if (n == 3 && it == 1) "unsure" else "yes" }
+                "maswe-000$n" to fixtureSession(n,"scope_yes",*choices)
+            })
+        model.store.write(listOf(record))
+        model.reload()
+        waitFor("Atlas Mobil")
+        clickText("Atlas Mobil")
+        val resume = label(R.string.audit_resumewarning) + " · MASWE-0003"
+        waitFor(resume)
+        captureAppContent("S82-last-proof.png")
+        clickText(resume)
+        click(R.string.audit_resumewarning)
+        waitFor(label(R.string.m3_c2_question))
+        val mixed = record.copy(sessions = record.sessions + ("maswe-0002" to fixtureSession(2,"scope_yes","yes","no","unsure")))
+        model.store.write(listOf(mixed))
+        model.reload()
+        compose.waitUntil(10000) { !model.busy && model.records?.single()?.sessions == mixed.sessions }
+        model.processIntent(AuditArchiveIntent.SetActiveLocation(mixed.id, "maswe-0002"))
+        waitFor(label(R.string.fail_detail))
+        captureAppContent("S88-finding-and-proof.png")
+        click(R.string.audit_resumewarning)
+        waitFor(label(R.string.m2_c3_question))
+        click(R.string.yes)
+        compose.onNode(hasSetTextAction()).performTextInput("QA evidence")
+        hideKeyboard()
+        click(R.string.save_and_continue)
+        compose.waitUntil(10000) { model.records?.single()?.summary()?.counts?.get("warning") == 1 }
+        assertEquals(1, model.records!!.single().summary().counts["fail"])
     }
 }

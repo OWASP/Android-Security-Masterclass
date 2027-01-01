@@ -144,3 +144,18 @@ private fun PreferenceRow(
         preview()
     }
 }
+
+
+@Composable
+internal fun AuditHint(title: String, description: String, glyph: androidx.compose.ui.graphics.vector.ImageVector) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(colors.secondaryContainer),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.width(3.dp).fillMaxHeight().background(colors.primary))
+        Icon(glyph, null, Modifier.padding(top = 16.dp).size(20.dp), tint = colors.primary)
+        Column(Modifier.weight(1f).padding(top = 14.dp, bottom = 14.dp, end = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer)
+        }
+    }
+}

@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(base.withAuditLocale())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
